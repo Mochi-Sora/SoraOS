@@ -1,5 +1,5 @@
 pkgname=sora-desk-bridge
-pkgver=0.2.3
+pkgver=0.2.6
 pkgrel=1
 pkgdesc='Local WebSocket bridge between SoraDesk and SoraAgent'
 arch=('any')
@@ -8,7 +8,7 @@ license=('AGPL-3.0-only')
 depends=('python' 'python-websockets' 'sora-agent')
 makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 source=("sora-desk-$pkgver.tar.gz::https://github.com/Mochi-Sora/SoraDesk/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('b3b6c9e3e76de7bcb8cbaf30d72af89b238b0894dec927b59044b80dc316f661')
+sha256sums=('729dc8a44600f5c51b85d513145722a4849ce25b0a128aff1afac2232ac2d0e2')
 
 prepare() {
     cd "SoraDesk-$pkgver/bridge"
