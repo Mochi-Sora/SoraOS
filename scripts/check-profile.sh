@@ -43,7 +43,7 @@ if command -v pacman >/dev/null 2>&1; then
     mapfile -t pkgs < <(sed '/^\s*#/d;/^\s*$/d' iso/packages.x86_64)
     missing=()
     for pkg in "${pkgs[@]}"; do
-        if printf '%s\n' "${local_pkgs[@]}" | grep -qx "$pkg"; then
+        if grep -qx "$pkg" < <(printf '%s\n' "${local_pkgs[@]}"); then
             [[ -f "packages/$pkg/PKGBUILD" ]] || missing+=("$pkg (missing local PKGBUILD)")
         else
             pacman -Si "$pkg" >/dev/null 2>&1 || missing+=("$pkg")
@@ -55,7 +55,7 @@ if command -v pacman >/dev/null 2>&1; then
         note "${#pkgs[@]} packages resolve (including local soraos-*)"
     fi
     for required in linux-lts mkinitcpio mkinitcpio-archiso plasma-meta plasma-login-manager syslinux soraos-desktop-meta sora-agent sora-desk sora-desk-bridge; do
-        if printf '%s\n' "${pkgs[@]}" | grep -qx "$required"; then
+        if grep -qx "$required" < <(printf '%s\n' "${pkgs[@]}"); then
             note "required package $required"
         else
             bad "missing required package $required"
