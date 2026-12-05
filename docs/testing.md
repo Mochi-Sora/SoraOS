@@ -145,10 +145,10 @@ Run these inside the live desktop unless noted otherwise.
 
 ### SoraAgent and the bridge
 
-- [ ] `sora --version` prints `sora-agent 0.4.0`.
+- [ ] `sora --version` prints `sora-agent 0.4.1`.
 - [ ] `sora --help` starts without an import error.
 - [ ] `sora-memory --help` and `sora-gateway --help` start without an import error.
-- [ ] `sora-desktop --version` prints `sora-desktop 0.2.3`.
+- [ ] `sora-desktop --version` prints `sora-desktop 0.2.6`.
 - [ ] `sora-desktop start` prints a `ws://127.0.0.1:18791` endpoint.
 - [ ] `sora-desktop status` reports `running` with a pid, log, and devices count.
 - [ ] `sora-desktop logs --tail 20 --no-follow` shows no traceback.
@@ -164,7 +164,8 @@ Run these inside the live desktop unless noted otherwise.
 - [ ] With the bridge running, the profile connects and the top bar shows
       **Connected · local**.
 - [ ] The window can be closed and reopened without losing the profile.
-- [ ] The in-app updater is not used on SoraOS; updates come from pacman.
+- [ ] The in-app updater and **Update SoraAgent** / remote framework update
+      actions are not used on SoraOS; updates come from pacman.
 
 ### Session
 

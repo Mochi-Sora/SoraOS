@@ -111,13 +111,14 @@
 
 ### What M2b adds
 
-- `sora-agent` 0.4.0, built from the upstream release source, with the OpenAI,
-  CLI, PDF, and questionary dependencies supplied by Arch packages.
-- `sora-desk` 0.2.3, built natively from the Tauri source with
+- `sora-agent` 0.4.1, built from the upstream release source, with the OpenAI,
+  CLI, PDF, and questionary dependencies supplied by Arch packages. The
+  release's `AGENT.md` framework primer is included in the wheel.
+- `sora-desk` 0.2.6, built natively from the Tauri source with
   `tauri build --no-bundle`, so the binary embeds the production frontend and
   links against the Arch WebKitGTK stack. The package's check phase runs the
   69-check protocol smoke suite.
-- `sora-desk-bridge` 0.2.3, the `sora-desktop` bridge, built against Arch's
+- `sora-desk-bridge` 0.2.6, the `sora-desktop` bridge, built against Arch's
   `websockets` 17 after the upstream `<17` guard was verified against the full
   bridge smoke suite.
 - `python-questionary` 2.1.1, because the interactive `sora setup` wizard needs
@@ -141,9 +142,10 @@
   static host with release automation before a stable release.
 - **Package signing is not Secure Boot signing.** It authenticates `[soraos]`
   packages to pacman; it does not make the ISO boot under Secure Boot.
-- **SoraDesk's in-app updater is not the SoraOS update path.** Use
-  `sudo pacman -Syu`; the packaged client is rebuilt from source for each
-  package release.
+- **SoraDesk and bridge update actions are not the SoraOS update path.**
+  The 0.2.6 client exposes **Update SoraAgent** and remote framework updates;
+  on SoraOS these packages are rebuilt and updated with `sudo pacman -Syu`.
+  The packaged client is rebuilt from source for each package release.
 - **Validated in QEMU only so far.** The UEFI/BIOS boot matrix, the live-session
   checklist, SoraAgent, the bridge, and SoraDesk have been exercised in QEMU;
   real hardware is the next validation step.
