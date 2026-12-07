@@ -30,8 +30,9 @@ make repo
 
 Expected:
 
-- `repo/x86_64` contains nine packages, `soraos.db`, `soraos.files`, and a
-  detached `.sig` for each package and database.
+- `repo/x86_64` contains eleven packages, `soraos.db`, `soraos.files`, and a
+  detached `.sig` for each package and database. This includes
+  `calamares-3.4.2` and `soraos-installer-0.1.0` in M3.
 - `build-repo.sh` ends with all `gpg --verify` calls succeeding.
 - `repo/keys/` and `repo/x86_64/` do not appear in `git status`; only the public
   keyring under `packages/soraos-keyring/files/` is committed.
@@ -121,6 +122,11 @@ Run these inside the live desktop unless noted otherwise.
       lists all five base packages.
 - [ ] `pacman -Q sora-agent sora-desk sora-desk-bridge python-questionary` lists
       the four M2b packages.
+- [ ] `pacman -Q calamares soraos-installer arch-install-scripts` lists the M3
+      installer packages.
+- [ ] The live desktop has an **Install SoraOS** launcher, and
+      `soraos-installer` resolves on `PATH`.
+- [ ] `calamares --version` prints `calamares 3.4.2`.
 
 ### Signed [soraos] repository and hosted mirror
 
@@ -211,9 +217,93 @@ For a complete QEMU test, give the guest a sound card so espeakup has a sink:
 `-audiodev none,id=snd0 -device intel-hda -device hda-duplex,audiodev=snd0`.
 Without any audio hardware the speech units are expected to fail.
 
+## Installer checks (M3)
+
+Use a disposable disk. The install job downloads the Arch base and desktop from
+the network; the live medium only carries the signed `[soraos]` repository as a
+fallback.
+
+### Launch and branding
+
+- [ ] Click **Install SoraOS** on the live desktop (or run
+      `soraos-installer` from Konsole).
+- [ ] Calamares opens with the SoraOS mark, dark blue/purple palette, and the
+      SoraOS wallpaper. The window title says SoraOS, not Calamares.
+- [ ] The welcome page reports storage, RAM, internet, and root checks. The
+      install cannot continue offline.
+- [ ] The default Calamares menu entry is hidden; only **Install SoraOS** is
+      visible in the launcher.
+
+### Partitioning and users
+
+- [ ] The partition page offers erase, alongside, and manual partitioning.
+- [ ] ext4, btrfs, and xfs are selectable. LVM controls are not shown.
+- [ ] Automatic encryption is available and uses LUKS1. A separate `/boot` is
+      created when encryption is selected.
+- [ ] Swap choices are none, small, suspend, and file.
+- [ ] The users page creates a user in `wheel`; root login is disabled; the
+      installation does not enable autologin.
+- [ ] A weak password is rejected unless the explicit override is ticked.
+
+### Package-based install
+
+- [ ] The summary page shows the selected disk layout and user.
+- [ ] Installation reaches the pacstrap step and downloads Arch packages. The
+      `[soraos]` packages resolve from the local medium or the HTTPS mirror.
+- [ ] The slideshow shows SoraOS text and the SoraOS mark.
+- [ ] The install completes without a package or keyring error.
+
+### First boot of the installed system
+
+- [ ] The disk boots through GRUB on UEFI (and on BIOS where tested).
+- [ ] The GRUB menu entry is **SoraOS** and uses `vmlinuz-linux-lts`.
+- [ ] Plasma Login Manager shows the SoraOS greeter wallpaper. The account
+      created in the installer can log in; the live session account itself is
+      not carried over.
+- [ ] `uname -r` ends in `-lts`; `bootctl status` / `efibootmgr` shows the GRUB
+      entry on UEFI.
+- [ ] `id` shows the user in `wheel`, and `sudo -v` prompts for the user's
+      password (not NOPASSWD). `/etc/sudoers.d/05-soraos` exists.
+- [ ] `pacman -Q calamares soraos-installer` fails: the installer is live-only.
+- [ ] `pacman -Q soraos-desktop-meta soraos-release soraos-branding` reports the
+      installed package set, with `soraos-release` and `soraos-branding` at
+      0.2.0. They must not be the older 0.1.0 packages from the hosted mirror.
+- [ ] `cat /etc/motd` does not mention `Live session` or `passwordless sudo`.
+- [ ] `cat /etc/plasmalogin.conf` shows the SoraOS wallpaper and no
+      `[Autologin]` section.
+- [ ] `hostname` and `hostnamectl` report the chosen hostname (the target must
+      include `inetutils`).
+- [ ] `cat /etc/os-release` reports `ID=soraos`; `/etc/locale.conf` and
+      `/etc/vconsole.conf` match the installer choices.
+- [ ] `systemctl is-enabled plasmalogin.service NetworkManager.service
+      bluetooth.service` reports `enabled` for each; `sddm.service` is not
+      enabled.
+- [ ] `findmnt /` and `findmnt /boot/efi` show the expected filesystems.
+- [ ] `sudo grep -R archiso /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d` finds
+      nothing, and the `linux-lts` initramfs does not include the archiso hook.
+- [ ] NetworkManager starts and the network comes up; Bluetooth and PipeWire
+      work where hardware exists.
+- [ ] `sudo pacman -Syy` exits 0; `pacman -Sl soraos` lists all eleven
+      packages.
+- [ ] SoraDesk opens and connects to the local bridge. SoraAgent commands work.
+- [ ] The SoraOS look-and-feel and color scheme are selected for the new user.
+
+### Boot matrix
+
+| Firmware | Layout | Encryption | Expected |
+|---|---|---|---|
+| UEFI | GPT / ext4 | none | GRUB EFI, LTS kernel, graphical login |
+| BIOS | MBR / ext4 | none | GRUB BIOS, LTS kernel, graphical login |
+| UEFI | GPT / btrfs | none | GRUB EFI, LTS kernel, graphical login |
+| UEFI | GPT / ext4 | LUKS1 | GRUB unlocks root, LTS kernel, graphical login |
+
 ## Release checks
 
 - [ ] `make check` and `make repo` pass, including every signature verification.
+- [ ] The repository contains `calamares` and `soraos-installer`, and the live
+      image boots with both installed.
+- [ ] An installed system from the current ISO passes the first-boot checklist
+      above on at least UEFI/ext4.
 - [ ] `make publish` succeeds and the hosted `.db` is a regular file.
 - [ ] `sha256sum -c out/*.iso.sha256` passes.
 - [ ] ISO label is `SORAOS_YYYYMM` (`xorriso -indev out/*.iso -pvd_info | grep -i 'Volume id'`).
@@ -250,3 +340,17 @@ Without any audio hardware the speech units are expected to fail.
 | Speech entry: `livecd-talk` fails but the desktop is fine | QEMU without a sound card; add `-device intel-hda -device hda-duplex` or retest on hardware |
 | No network | NetworkManager unit not enabled or firmware package missing |
 | Secure Boot rejects the ISO | expected; the live image is unsigned, and package signing does not sign the boot chain |
+| Calamares does not open from the desktop under Wayland | the launcher forces XWayland and grants root with `xhost`; check that `xorg-xhost` is installed |
+| Calamares says it must run as root | launch it through `soraos-installer`, not the bare `calamares` binary |
+| `pacstrap: command not found` | the live image is missing `arch-install-scripts`; rebuild after adding it to `iso/packages.x86_64` |
+| Installer fails with `target not found: soraos-*` | the target keyring was not populated or the on-medium repo was not staged; check `pacman-key --list-keys` and `/opt/soraos/repo` |
+| Installer fails with a signature error | the target keyring is missing the SoraOS test key; the pacstrap job should run `pacman-key --populate soraos` |
+| GRUB installation fails | the target is missing `grub`/`efibootmgr`, or the EFI system partition is not mounted at `/boot/efi` |
+| Installed system drops to an emergency shell | the initramfs or GRUB kernel line points at the wrong kernel; verify `linux-lts` and the `mkinitcpio` preset |
+| Installed system has no graphical login | `plasmalogin.service` was not enabled or `plasma-login-manager` is missing from the target package set |
+| Calamares reports an unknown module | the module was skipped at build time; rebuild `calamares` with the M3 `SKIP_MODULES` list |
+| Installer stops with a provider prompt | keep stdin on `/dev/null`; the target package list must pin providers explicitly |
+| Installed system has 0.1.0 SoraOS packages | the hosted mirror was preferred during install; the install config must list `file:///opt/soraos/repo/$arch` before the HTTPS mirror |
+| Installed login shows the live-session MOTD | `soraos-branding` is stale or the installed MOTD is wrong; the package owns the installed text and the live setup writes the live text |
+| Installed greeter uses the default Plasma wallpaper | `soraos-branding` 0.2.0 (with `/etc/plasmalogin.conf`) was not installed; verify the on-medium repo and package version |
+| `hostname` command not found on the target | the target package set is missing `inetutils` |

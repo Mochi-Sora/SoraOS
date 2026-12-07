@@ -10,18 +10,29 @@ command -v rsvg-convert >/dev/null 2>&1 || {
     exit 1
 }
 
-wall_dir="iso/airootfs/usr/share/wallpapers/SoraOS/contents/images"
-icon_dir="iso/airootfs/usr/share/icons/hicolor/scalable/apps"
-pixmap_dir="iso/airootfs/usr/share/pixmaps"
+wall_dir="packages/soraos-branding/files/usr/share/wallpapers/SoraOS/contents/images"
+icon_dir="packages/soraos-branding/files/usr/share/icons/hicolor/scalable/apps"
+pixmap_dir="packages/soraos-branding/files/usr/share/pixmaps"
+face_dir="packages/soraos-branding/files/etc/skel"
+installer_dir="packages/soraos-installer/files/usr/share/calamares/branding/soraos"
 
-install -d "$wall_dir" "$icon_dir" "$pixmap_dir" iso/syslinux
+install -d "$wall_dir" "$icon_dir" "$pixmap_dir" "$face_dir" \
+    "$installer_dir" iso/syslinux
 install -Dm644 branding/sora-mark.svg "$icon_dir/soraos.svg"
 install -Dm644 branding/sora-mark.svg "$pixmap_dir/soraos.svg"
 
 rsvg-convert -w 3840 -h 2160 branding/wallpaper.svg -o "$wall_dir/3840x2160.png"
 rsvg-convert -w 1920 -h 1080 branding/wallpaper.svg -o "$wall_dir/1920x1080.png"
 rsvg-convert -w 640  -h 480  branding/splash.svg    -o iso/syslinux/splash.png
-rsvg-convert -w 256  -h 256  branding/sora-mark.svg -o iso/airootfs/etc/skel/.face.icon
+rsvg-convert -w 256  -h 256  branding/sora-mark.svg -o "$face_dir/.face.icon"
+
+# Calamares branding. The installer uses the same mark, palette, and wallpaper
+# as the live desktop.
+rsvg-convert -w 256 -h 256 branding/sora-mark.svg -o "$installer_dir/logo.png"
+rsvg-convert -w 320 -h 320 branding/sora-mark.svg -o "$installer_dir/welcome.png"
+rsvg-convert -w 900 -h 600 branding/wallpaper.svg -o "$installer_dir/background.png"
 
 echo "Regenerated:"
-find "$wall_dir" iso/syslinux/splash.png iso/airootfs/etc/skel/.face.icon -type f -printf '  %p\n'
+find "$wall_dir" "$face_dir/.face.icon" iso/syslinux/splash.png \
+    "$installer_dir/logo.png" "$installer_dir/welcome.png" \
+    "$installer_dir/background.png" -type f -printf '  %p\n'

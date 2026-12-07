@@ -1,6 +1,6 @@
-# SoraOS live image package set (M2b)
+# SoraOS live image package set (M3)
 # Keep this list lean and intentional. The installed system is produced by
-# Calamares in a later milestone, not by copying this image.
+# Calamares from packages, not by copying this image.
 
 # SoraOS product packages (served from the local [soraos] repo)
 soraos-keyring
@@ -8,6 +8,13 @@ soraos-mirrorlist
 soraos-release
 soraos-branding
 soraos-desktop-meta
+
+# Installer (M3)
+calamares
+soraos-installer
+arch-install-scripts
+archlinux-keyring
+xorg-xhost
 # Product integrations pulled in by soraos-desktop-meta, listed here so the
 # image package set is explicit.
 sora-agent

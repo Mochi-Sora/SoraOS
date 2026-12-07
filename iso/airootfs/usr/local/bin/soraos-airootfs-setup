@@ -14,6 +14,32 @@ set -euo pipefail
 /usr/lib/soraos/write-release
 /usr/lib/soraos/add-repo
 
+# --- Live Plasma Login Manager -------------------------------------------
+# soraos-branding owns the installed-system greeter configuration (wallpaper,
+# no autologin). The live medium replaces it with a live-only autologin so the
+# desktop comes up without a password prompt.
+cat > /etc/plasmalogin.conf <<'EOF'
+[Autologin]
+Session=plasma.desktop
+User=sora
+
+[Greeter][Wallpaper][org.kde.image][General]
+Image=file:///usr/share/wallpapers/SoraOS/contents/images/3840x2160.png
+EOF
+chmod 0644 /etc/plasmalogin.conf
+
+# --- Live MOTD -------------------------------------------------------------
+# soraos-branding owns the installed-system MOTD. The live medium replaces it
+# with the live-session text so the live account and CoW behavior are explicit.
+cat > /etc/motd <<'EOF'
+SoraOS — open. efficient. yours.
+Live session · KDE Plasma · linux-lts
+
+User: sora (passwordless sudo)
+This is a live environment; changes are lost on reboot.
+EOF
+chmod 0644 /etc/motd
+
 # --- Live session account --------------------------------------------------
 # The live medium is intentionally passwordless: Plasma Login Manager
 # autologins this account and sudo is NOPASSWD. Do not treat it as a secure
@@ -30,6 +56,16 @@ cat > /etc/sudoers.d/10-sora-live <<'EOF'
 %wheel ALL=(ALL:ALL) NOPASSWD: ALL
 EOF
 chmod 0440 /etc/sudoers.d/10-sora-live
+
+# --- Installer launcher ----------------------------------------------------
+# The Calamares launcher is part of soraos-installer. Put it on the live
+# desktop so the install path is discoverable without opening a menu.
+if [ -f /usr/share/applications/soraos-installer.desktop ]; then
+    install -d -o sora -g sora -m 0755 /home/sora/Desktop
+    install -o sora -g sora -m 0755 \
+        /usr/share/applications/soraos-installer.desktop \
+        /home/sora/Desktop/soraos-installer.desktop
+fi
 
 # --- Services --------------------------------------------------------------
 systemctl enable \

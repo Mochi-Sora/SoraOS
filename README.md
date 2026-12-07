@@ -7,7 +7,7 @@
 <p align="center"><strong>An Arch-based KDE Plasma desktop that stays Arch underneath.</strong></p>
 
 <p align="center">
-  <a href="#status"><img src="https://img.shields.io/badge/status-M2b%20implemented-7aa2f7" alt="Status M2b implemented"></a>
+  <a href="#status"><img src="https://img.shields.io/badge/status-M3%20implemented-7aa2f7" alt="Status M3 implemented"></a>
   <a href="https://archlinux.org/"><img src="https://img.shields.io/badge/base-Arch%20Linux-1793d1" alt="Arch Linux"></a>
   <a href="https://archlinux.org/packages/core/x86_64/linux-lts/"><img src="https://img.shields.io/badge/kernel-linux--lts-333" alt="linux-lts"></a>
   <a href="https://kde.org/plasma-desktop/"><img src="https://img.shields.io/badge/desktop-KDE%20Plasma-1d99f3" alt="KDE Plasma"></a>
@@ -23,7 +23,7 @@
   <a href="https://discord.gg/s8W6JfBSMH">Discord</a>
 </p>
 
-**SoraOS is the SoraPlatform desktop operating system: an Arch-based KDE Plasma system built as an archiso layer on the official Arch repositories and the `linux-lts` kernel.** It is not a fork. `sudo pacman -Syu` keeps working exactly as on Arch, while SoraPlatform adds branding, defaults, a signed `[soraos]` repository, SoraAgent and SoraDesk, and later the Calamares installer.
+**SoraOS is the SoraPlatform desktop operating system: an Arch-based KDE Plasma system built as an archiso layer on the official Arch repositories and the `linux-lts` kernel.** It is not a fork. `sudo pacman -Syu` keeps working exactly as on Arch, while SoraPlatform adds branding, defaults, a signed `[soraos]` repository, SoraAgent, SoraDesk, and a package-based Calamares installer.
 
 ## At a glance
 
@@ -31,10 +31,13 @@
 
 - an archiso profile plus a thin product layer over Arch, not a rebuilt distro;
 - Arch official repositories for the base, `linux-lts`, the graphics stack, and KDE Plasma 6;
-- nine packages served from the signed `[soraos]` repository: branding, release, keyring,
-  mirrorlist, desktop meta, SoraAgent, the SoraDesk bridge, SoraDesk, and one Python dependency;
+- eleven packages served from the signed `[soraos]` repository: branding, release, keyring,
+  mirrorlist, desktop meta, SoraAgent, the SoraDesk bridge, SoraDesk, one Python dependency,
+  the Calamares framework, and the SoraOS installer configuration;
 - a live desktop with Plasma Login Manager autologin, NetworkManager, PipeWire, Bluetooth,
   Firefox, the core KDE apps, and a working SoraAgent → bridge → SoraDesk local stack;
+- a package-based Calamares installer that installs a normal Arch system with the SoraOS
+  package layer, GRUB, and the `linux-lts` kernel;
 - BIOS and UEFI, x86_64, with a separate accessibility/speech boot entry;
 - rebuildable from one checkout: `make check`, `make repo`, `make iso`, checksummed output.
 
@@ -42,13 +45,14 @@
 
 - a fork of Arch or a pinned snapshot of its packages;
 - a custom kernel, a second updater, or a parallel repository for core packages;
-- installable yet — Calamares and the installed-system path are M3;
+- a squashfs-copy installer — Calamares pacstraps the same repositories the live image uses;
 - production-signed yet — the hosted mirror uses a development test key;
 - Secure Boot ready yet — the ISO is unsigned until M4, and package signing is not boot signing.
 
 **Best for**
 
 - people who want an Arch/KDE live desktop with SoraOS defaults and branding;
+- installing SoraOS on a real disk through Calamares;
 - testing the SoraAgent and SoraDesk stack on a controlled, repairable live image;
 - anyone who wants to audit, rebuild, or remix the ISO and package repository from one checkout.
 
@@ -57,7 +61,7 @@
 | You want to… | Go to |
 | --- | --- |
 | Build and boot the live ISO | [Build and test](#build-and-test) |
-| See what M1, M2a, and M2b include | [Status](#status) |
+| See what each milestone includes | [Status](#status) |
 | Run the acceptance checklist | [docs/testing.md](docs/testing.md) |
 | Understand the design | [docs/architecture.md](docs/architecture.md) |
 | Plan Secure Boot | [docs/secureboot.md](docs/secureboot.md) |
@@ -82,7 +86,7 @@
 | M1 | Branded KDE Plasma live ISO on linux-lts | Done — UEFI, BIOS, and speech entry validated in QEMU |
 | M2a | Signed local `[soraos]` repo, keyring, release, branding, desktop meta | Done — boot-validated in QEMU |
 | M2b | SoraAgent/SoraDesk packages and a hosted signed mirror | Implemented — development mirror; production key pending |
-| M3 | Calamares installer and installable system | Planned |
+| M3 | Calamares installer and installable system | Done — UEFI install and installed-system boot validated in QEMU |
 | M4 | Secure Boot signing chain (optional), CI, release automation | Planned |
 
 ### What M1 delivers
@@ -132,7 +136,32 @@
 - Build hardening: non-interactive pacstrap, stale cached local packages are
   discarded, and unshare-owned stale work directories are cleaned safely.
 
-### Known limitations in M2b
+### What M3 adds
+
+- `calamares` 3.4.2, built from the upstream release source with Qt 6, KF 6,
+  KPMcore, Python job modules, and the Arch `initcpio` / `initcpiocfg`
+  modules. Calamares is not in the official Arch repositories, so it ships
+  from `[soraos]`.
+- `soraos-installer` 0.1.0: Calamares settings, module overrides, SoraOS
+  branding, a live installer launcher, and the package-based install job.
+- The install job runs in the live system and pacstraps the target from the
+  same `[core]`, `[extra]`, and `[soraos]` repositories. It prefers the signed
+  `[soraos]` repository staged on the live medium, so the installed SoraOS
+  versions match the ISO; the hosted mirror is only a fallback. It prepares
+  the target keyring, writes the target pacman configuration, and installs
+  `soraos-desktop-meta`, the LTS kernel, GRUB, firmware, filesystem tools, and
+  the base system.
+- Calamares then creates the user in `wheel`, writes fstab, enables
+  NetworkManager, Bluetooth, plasmalogin, and time sync, builds the
+  `linux-lts` initramfs, and installs GRUB for BIOS or UEFI.
+- The installed system is a normal Arch system: no Calamares, no
+  `soraos-installer`, no archiso hook, and the same `[soraos]` repository and
+  `pacman -Syu` update path.
+- `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
+  users; `soraos-branding` 0.2.0 adds the SoraOS greeter wallpaper for the
+  installed Plasma Login Manager.
+
+### Known limitations in M3
 
 - **The mirror is signed with a test key.** The public key is committed; the
   private key stays in `repo/keys/` and is ignored by git. Replace both with an
@@ -146,17 +175,31 @@
   The 0.2.6 client exposes **Update SoraAgent** and remote framework updates;
   on SoraOS these packages are rebuilt and updated with `sudo pacman -Syu`.
   The packaged client is rebuilt from source for each package release.
-- **Validated in QEMU only so far.** The UEFI/BIOS boot matrix, the live-session
-  checklist, SoraAgent, the bridge, and SoraDesk have been exercised in QEMU;
-  real hardware is the next validation step.
+- **Validated in QEMU only so far.** The UEFI/BIOS live boot matrix, the
+  live-session checklist, the UEFI Calamares install, the installed-system
+  boot, SoraAgent, the bridge, and SoraDesk have been exercised in QEMU; real
+  hardware and a BIOS install are the next validation steps.
 - **The ISO is unsigned.** Secure Boot must stay off until the signing pipeline
   in [docs/secureboot.md](docs/secureboot.md) lands — the same situation as the
   official Arch ISO.
-- **No installer yet.** Calamares is an AUR package in 2026, not an official
-  Arch package, so M3 must build and ship it from `[soraos]`.
-- **The live session is passwordless.** `sora` has an empty password and
-  NOPASSWD sudo; root is locked. Do not use the live image as a secure
-  installed system.
+- **The installer requires network access for the Arch base.** The live ISO
+  carries the signed `[soraos]` repository, but official Arch base and desktop
+  packages are downloaded during installation. The installer prefers the
+  on-medium `[soraos]` repository, so the installed SoraOS package versions
+  match the ISO.
+- **The installed bootloader is GRUB only.** The live ISO still uses
+  systemd-boot; the installer deliberately installs GRUB so one path covers
+  BIOS and UEFI.
+- **The partition page does not offer LVM.** It supports erase, alongside, and
+  manual partitioning, ext4/btrfs/xfs, and optional LUKS1 encryption. LUKS1 is
+  chosen because GRUB in the official repositories does not support
+  LUKS2 + Argon2id.
+- **Calamares is built from upstream, not an official Arch package.** The
+  framework is pinned to 3.4.2 and is rebuilt into `[soraos]` like the other
+  SoraPlatform packages.
+- **The live session is passwordless.** The installed user gets a real
+  password and the standard `%wheel` sudoers rule; the live `sora` account is
+  not a secure installed-system account.
 - **NVIDIA proprietary drivers are not preinstalled.** Nouveau/Mesa works;
   users can install `nvidia-lts` after installation.
 
@@ -164,13 +207,18 @@
 
 Requirements: an Arch-based host (EndeavourOS is fine), `archiso` 92+, and the
 package/build toolchain. SoraDesk is compiled from source, so Rust, Node.js,
-npm, WebKitGTK, and GTK 3 are required. archiso 92 can build unprivileged
-through user namespaces, so the build itself does not need sudo.
+npm, WebKitGTK, and GTK 3 are required. Calamares is also compiled from
+source, so the Qt 6/KF 6 development stack, KPMcore, `yaml-cpp`, and
+`libpwquality` are required. archiso 92 can build unprivileged through user
+namespaces, so the build itself does not need sudo.
 
 ```bash
 sudo pacman -S --needed archiso qemu-desktop edk2-ovmf librsvg base-devel gnupg \
   rust nodejs npm python-build python-installer python-wheel python-setuptools \
-  webkit2gtk-4.1 gtk3
+  webkit2gtk-4.1 gtk3 cmake ninja extra-cmake-modules kcoreaddons kpmcore \
+  libpwquality qt6-declarative qt6-svg qt6-tools qt6-translations yaml-cpp \
+  python polkit hicolor-icon-theme
+```
 
 make deps                   # report what is installed
 ./scripts/gen-test-key.sh   # once: create the local TEST signing key
@@ -188,9 +236,10 @@ Use `SORAOS_SKIP_REPO=1 make iso` to rebuild only the ISO while iterating.
 `make clean` removes `work/`, `out/`, and the generated `repo/x86_64`, but keeps
 the test key so the next build can reuse it.
 
-SoraDesk's source build is the slowest step (roughly two minutes on a modern
-machine) and needs network access for npm and crates.io. The package check runs
-the client protocol smoke suite before the package is produced.
+SoraDesk and Calamares are the slowest source builds. SoraDesk needs network
+access for npm and crates.io, and its package check runs the client protocol
+smoke suite before the package is produced. Calamares needs the Qt 6/KF 6
+development packages and downloads its upstream release tarball.
 
 The build host does not trust the test key, so the build-only pacman config uses
 `SigLevel = Never` for `[soraos]`; `build-repo.sh` verifies every signature
@@ -216,6 +265,7 @@ The `[soraos]` mirror is a static directory containing only signed artifacts:
 repo/x86_64/
 ├── soraos.db, soraos.db.sig          # pacman database (dereferenced for HTTP)
 ├── soraos.files, soraos.files.sig
+├── calamares-*.pkg.tar.zst(.sig)
 ├── sora-agent-*.pkg.tar.zst(.sig)
 ├── sora-desk-*.pkg.tar.zst(.sig)
 ├── sora-desk-bridge-*.pkg.tar.zst(.sig)
@@ -240,17 +290,19 @@ SoraOS/
 ├── docs/
 │   ├── architecture.md         # layers, update model, package and mirror flow
 │   ├── secureboot.md           # signing chain and key custody plan
-│   └── testing.md              # boot matrix, repository checks, live checklist
+│   └── testing.md              # boot matrix, repository, installer, and live checks
 ├── packages/
+│   ├── calamares/              # the installer framework, built from source
 │   ├── python-questionary/     # setup-wizard dependency not in [extra]
 │   ├── sora-agent/             # SoraAgent runtime and CLI
 │   ├── sora-desk/              # native Tauri client, built from source
 │   ├── sora-desk-bridge/       # sora-desktop WebSocket bridge
 │   ├── soraos-branding/        # Plasma defaults, wallpapers, icons, MOTD
 │   ├── soraos-desktop-meta/    # the KDE/desktop/product dependency set
+│   ├── soraos-installer/       # Calamares config, branding, and pacstrap job
 │   ├── soraos-keyring/         # committed public repository key
 │   ├── soraos-mirrorlist/      # hosted + on-medium [soraos] servers
-│   └── soraos-release/         # identity, pacman helpers, and hooks
+│   └── soraos-release/         # identity, pacman helpers, hooks, sudoers
 ├── repo/                       # generated repository and keys (gitignored)
 ├── iso/                        # the archiso profile
 │   ├── airootfs/               # live-only files overlaid onto the root
@@ -280,6 +332,7 @@ SoraOS/
 6. **Package signing and boot signing are separate.** A signed `[soraos]` repository gives pacman authenticity; Secure Boot trust for the boot chain is a separate, optional milestone.
 7. **Build the products from source for Arch.** Do not repackage a foreign distro binary into a rolling Arch system.
 8. **The package manager owns updates.** Application self-updaters are not the supported path on SoraOS.
+9. **The installer is package-based, not image-based.** Calamares installs from `[core]`, `[extra]`, and `[soraos]`; it never copies the live squashfs.
 
 ## SoraPlatform
 

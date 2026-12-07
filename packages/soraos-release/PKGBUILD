@@ -1,5 +1,5 @@
 pkgname=soraos-release
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='SoraOS release identity, defaults, and pacman repository wiring'
 arch=('any')
@@ -18,4 +18,5 @@ package() {
     install -Dm644 "$startdir/files/usr/share/libalpm/hooks/soraos-repo.hook" "$pkgdir/usr/share/libalpm/hooks/soraos-repo.hook"
     install -Dm644 "$startdir/files/etc/locale.conf" "$pkgdir/etc/locale.conf"
     install -Dm644 "$startdir/files/etc/vconsole.conf" "$pkgdir/etc/vconsole.conf"
+    install -Dm440 "$startdir/files/etc/sudoers.d/05-soraos" "$pkgdir/etc/sudoers.d/05-soraos"
 }

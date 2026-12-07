@@ -3,7 +3,7 @@
 # already present. This script does not install anything.
 set -euo pipefail
 
-packages=(archiso qemu-desktop edk2-ovmf librsvg base-devel gnupg rust nodejs npm python-build python-installer python-wheel python-setuptools webkit2gtk-4.1 gtk3)
+packages=(archiso qemu-desktop edk2-ovmf librsvg base-devel gnupg rust nodejs npm python-build python-installer python-wheel python-setuptools webkit2gtk-4.1 gtk3 cmake ninja extra-cmake-modules kcoreaddons kpmcore libpwquality qt6-declarative qt6-svg qt6-tools qt6-translations yaml-cpp python polkit hicolor-icon-theme)
 echo "Install the build/test toolchain with:"
 echo
 echo "  sudo pacman -S --needed ${packages[*]}"
@@ -27,6 +27,20 @@ check repo-add "$(command -v repo-add || echo /usr/bin/repo-add)"
 check gpg "$(command -v gpg || echo /usr/bin/gpg)"
 check cargo "$(command -v cargo || echo /usr/bin/cargo)"
 check npm "$(command -v npm || echo /usr/bin/npm)"
+check cmake "$(command -v cmake || echo /usr/bin/cmake)"
+check ninja "$(command -v ninja || echo /usr/bin/ninja)"
+
+for module in yaml-cpp pwquality; do
+    if pkg-config --exists "$module" 2>/dev/null; then
+        printf '  ok      %-24s %s\n' "pkg-config $module" "$(pkg-config --modversion "$module")"
+    else
+        case "$module" in
+            pwquality) pkg=libpwquality ;;
+            *) pkg=$module ;;
+        esac
+        printf '  missing %-24s %s\n' "pkg-config $module" "install the $pkg package"
+    fi
+done
 
 ovmf_code=""
 for candidate in \
@@ -44,4 +58,6 @@ echo
 echo "Note: archiso 92+ can run mkarchiso as a normal user through user"
 echo "namespaces. No sudo is needed for 'make iso' once archiso is installed."
 echo "M2b builds SoraDesk from source with rust/nodejs/npm, and builds the"
-echo "Python packages with python-build and python-installer."
+echo "Python packages with python-build and python-installer. M3 builds the"
+echo "Calamares framework from source with cmake/ninja, Qt 6, KF 6, KPMcore,"
+echo "yaml-cpp, and libpwquality."

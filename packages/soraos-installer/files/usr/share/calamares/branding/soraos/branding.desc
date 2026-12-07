@@ -1,0 +1,44 @@
+---
+componentName: soraos
+
+welcomeStyleCalamares: false
+welcomeExpandingLogo: true
+
+windowExpanding: normal
+windowSize: 900px,600px
+windowPlacement: center
+
+sidebar: widget
+navigation: widget
+
+strings:
+    productName:         SoraOS
+    shortProductName:    SoraOS
+    version:             2026.12
+    shortVersion:        2026.12
+    versionedName:       SoraOS 2026.12
+    shortVersionedName:  SoraOS 2026.12
+    bootloaderEntryName: SoraOS
+    productUrl:          https://mochi-sora.github.io/SoraOfficialWebsite/
+    supportUrl:          https://github.com/Mochi-Sora
+    knownIssuesUrl:      https://github.com/Mochi-Sora/SoraOS/issues
+    releaseNotesUrl:     https://mochi-sora.github.io/SoraOfficialWebsite/
+    donateUrl:           ""
+
+images:
+    productIcon:         "logo.png"
+    productLogo:         "logo.png"
+    productWelcome:      "welcome.png"
+    productWallpaper:    "background.png"
+
+style:
+    SidebarBackground:        "#0d1117"
+    SidebarText:              "#c0caf5"
+    SidebarTextCurrent:       "#0d1117"
+    SidebarBackgroundCurrent: "#7aa2f7"
+
+slideshow: "show.qml"
+slideshowAPI: 2
+
+uploadServer:
+    type: "none"

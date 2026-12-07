@@ -92,12 +92,13 @@ different, and `README.md` for the production-key gate.
 | `sora-desk` | M2b | Native Tauri SoraDesk client, built against Arch WebKitGTK |
 | `sora-desk-bridge` | M2b | `sora-desktop` WebSocket bridge between SoraDesk and SoraAgent |
 | `python-questionary` | M2b | Interactive prompts for `sora setup`; absent from `[extra]` |
-| `soraos-installer` | M3 | Calamares configuration and branding |
+| `calamares` | M3 | Installer framework, built from the upstream 3.4.2 release |
+| `soraos-installer` | M3 | Calamares settings, branding, launcher, and package-based install job (live-only) |
 
-The airootfs overlay contains only files that are genuinely live-only: Plasma
-Login Manager configuration, the live user setup hook, pacman-init, the
-accessibility units, and boot-related files. Anything that should exist on an
-installed system comes from a package.
+The airootfs overlay contains only files that are genuinely live-only: the
+live user setup hook (which also writes the live Plasma Login Manager
+autologin), pacman-init, the accessibility units, and boot-related files.
+Anything that should exist on an installed system comes from a package.
 
 ### Package scriptlets in the live build
 
@@ -210,10 +211,35 @@ requirements. npm and Cargo need network access on a cold build.
 
 ## Installation path (M3)
 
-Calamares will install from packages through the same repository definition,
-not by copying the live squashfs. The hosted signed mirror from M2b is the
-durable package source for an installed system; the `file://` repository on the
-live medium is not a valid update source after installation.
+Calamares installs from packages through the same repository definition, not
+by copying the live squashfs. The sequence is:
+
+1. The partition module creates and mounts the target; the mount module binds
+   `/proc`, `/sys`, `/dev`, `/run`, and efivarfs into it.
+2. The `shellprocess@pacstrap` job runs
+   `/usr/lib/soraos/installer/pacstrap` in the live system. The script:
+   - initializes `archlinux` and `soraos` keyrings in the target;
+   - copies the Arch and SoraOS mirrorlists and writes the target
+     `pacman.conf`;
+   - pacstraps `base`, `linux-lts`, `linux-lts-headers`, firmware, GRUB,
+     filesystem tooling, the base CLI, and `soraos-desktop-meta` from
+     `[core]`, `[extra]`, and `[soraos]`. The install-only pacman config
+     points `[soraos]` at `file:///opt/soraos/repo/$arch` first, so the
+     installed SoraOS versions match the ISO; the HTTPS mirror is the
+     fallback;
+   - applies the `soraos-release` helpers, populates the target keyrings, runs
+     `ldconfig`, and sets `graphical.target` as the default.
+3. Calamares writes fstab, creates the user in `wheel`, enables
+   NetworkManager, Bluetooth, plasmalogin, time sync, and fstrim, regenerates
+   the `linux-lts` initramfs, and installs GRUB for BIOS or UEFI.
+4. The target is unmounted and the live session offers a reboot.
+
+The target does **not** receive `calamares` or `soraos-installer`. It is a
+normal Arch system with the SoraOS package layer, the `linux-lts` kernel, and
+the hosted `[soraos]` mirror. The `file:///opt/soraos/repo/$arch` server is a
+live-medium fallback; after installation, the HTTPS mirror is the durable
+source. LVM is disabled in the partition page, LUKS uses LUKS1 for GRUB
+compatibility, and GRUB is the only installed bootloader.
 
 ## Secure Boot
 

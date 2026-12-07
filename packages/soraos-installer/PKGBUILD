@@ -1,0 +1,26 @@
+pkgname=soraos-installer
+pkgver=0.1.0
+pkgrel=2
+pkgdesc='SoraOS Calamares configuration, branding, and package-based install job'
+arch=('any')
+url='https://github.com/Mochi-Sora/SoraOS'
+license=('AGPL-3.0-only')
+depends=(
+    'arch-install-scripts'
+    'bash'
+    'calamares'
+    'coreutils'
+    'grep'
+    'pacman'
+    'soraos-mirrorlist'
+    'soraos-release'
+    'sudo'
+    'util-linux'
+    'xorg-xhost'
+)
+options=('!strip')
+
+package() {
+    install -d "$pkgdir"
+    cp -a "$startdir/files/." "$pkgdir/"
+}

@@ -2,9 +2,9 @@
 
 ## Current state
 
-The M2b live ISO is **unsigned**. The `[soraos]` packages and repository are
-signed for pacman, but those signatures cover no EFI binary and firmware does
-not trust them. With Secure Boot enabled the ISO is refused, exactly as the
+The M3 live ISO and the installed system are **unsigned**. The `[soraos]`
+packages and repository are signed for pacman, but those signatures cover no
+EFI binary and firmware does not trust them. With Secure Boot enabled the ISO is refused, exactly as the
 official Arch ISO is. Secure Boot must be disabled or set to setup mode.
 
 Package signing and boot signing are separate:
@@ -67,11 +67,11 @@ recommended for this project.
 
 ## Recommended plan
 
-1. **M0–M2b (done):** ship an unsigned ISO; sign `[soraos]` packages and the
-   hosted mirror only for pacman repository trust. Do not block live-image work
-   on boot signing.
-2. **M3:** keep boot signing out of scope. Calamares and the installable system
-   remain unsigned; boot signing does not block the installer milestone.
+1. **M0–M3 (done):** ship an unsigned ISO; sign `[soraos]` packages and the
+   hosted mirror only for pacman repository trust. Do not block live-image or
+   installer work on boot signing.
+2. **M3 (done):** kept boot signing out of scope. Calamares and the installable
+   system remain unsigned; boot signing does not block the installer milestone.
 3. **M4 (optional):** add `secureboot/` tooling:
    - `secureboot-keygen.sh` — create `db.key`/`db.crt` offline, gitignored.
    - `secureboot-sign.sh` — sign the EFI bootloader and kernel/UKI after the

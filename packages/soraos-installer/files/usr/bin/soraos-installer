@@ -1,0 +1,23 @@
+#!/bin/sh
+# Launch Calamares from the live SoraOS desktop.
+#
+# Calamares needs root, while the live session is an unprivileged Wayland
+# session. XWayland is used for the installer window, and xhost grants the
+# temporary root client access to it. On the live medium sudo is passwordless.
+set -eu
+
+if [ "$(id -u)" -eq 0 ]; then
+    exec calamares "$@"
+fi
+
+if [ -n "${DISPLAY:-}" ] && command -v xhost >/dev/null 2>&1; then
+    xhost +SI:localuser:root >/dev/null 2>&1 \
+        || xhost +local:root >/dev/null 2>&1 \
+        || true
+fi
+
+if [ -n "${DISPLAY:-}" ]; then
+    exec sudo -E env QT_QPA_PLATFORM=xcb calamares "$@"
+fi
+
+exec sudo -E calamares "$@"

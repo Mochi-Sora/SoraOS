@@ -38,7 +38,7 @@ for mode in "${bootmodes[@]}"; do
 done
 
 echo "== package list =="
-local_pkgs=(soraos-keyring soraos-mirrorlist soraos-release soraos-branding soraos-desktop-meta python-questionary sora-agent sora-desk sora-desk-bridge)
+local_pkgs=(soraos-keyring soraos-mirrorlist soraos-release soraos-branding soraos-desktop-meta python-questionary sora-agent sora-desk sora-desk-bridge calamares soraos-installer)
 if command -v pacman >/dev/null 2>&1; then
     mapfile -t pkgs < <(sed '/^\s*#/d;/^\s*$/d' iso/packages.x86_64)
     missing=()
@@ -54,7 +54,7 @@ if command -v pacman >/dev/null 2>&1; then
     else
         note "${#pkgs[@]} packages resolve (including local soraos-*)"
     fi
-    for required in linux-lts mkinitcpio mkinitcpio-archiso plasma-meta plasma-login-manager syslinux soraos-desktop-meta sora-agent sora-desk sora-desk-bridge; do
+    for required in linux-lts mkinitcpio mkinitcpio-archiso plasma-meta plasma-login-manager syslinux soraos-desktop-meta sora-agent sora-desk sora-desk-bridge calamares soraos-installer arch-install-scripts; do
         if grep -qx "$required" < <(printf '%s\n' "${pkgs[@]}"); then
             note "required package $required"
         else
@@ -221,9 +221,101 @@ else
     bad "iso/packages.x86_64 does not install SoraAgent/SoraDesk"
 fi
 
+if grep -qx 'calamares' iso/packages.x86_64 \
+    && grep -qx 'soraos-installer' iso/packages.x86_64; then
+    note "live image installs the M3 installer"
+else
+    bad "iso/packages.x86_64 does not install calamares/soraos-installer"
+fi
+
+echo "== installer =="
+for path in \
+    packages/soraos-installer/files/etc/calamares/settings.conf \
+    packages/soraos-installer/files/etc/calamares/modules/welcome.conf \
+    packages/soraos-installer/files/etc/calamares/modules/partition.conf \
+    packages/soraos-installer/files/etc/calamares/modules/users.conf \
+    packages/soraos-installer/files/etc/calamares/modules/bootloader.conf \
+    packages/soraos-installer/files/etc/calamares/modules/services-systemd.conf \
+    packages/soraos-installer/files/etc/calamares/modules/initcpio.conf \
+    packages/soraos-installer/files/etc/calamares/modules/pacstrap.conf \
+    packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
+    packages/soraos-installer/files/usr/bin/soraos-installer \
+    packages/soraos-installer/files/usr/share/applications/soraos-installer.desktop \
+    packages/soraos-installer/files/usr/share/calamares/branding/soraos/branding.desc \
+    packages/soraos-installer/files/usr/share/calamares/branding/soraos/stylesheet.qss \
+    packages/soraos-installer/files/usr/share/calamares/branding/soraos/show.qml \
+    packages/soraos-installer/files/usr/share/calamares/branding/soraos/logo.png \
+    packages/soraos-installer/files/usr/share/calamares/branding/soraos/welcome.png \
+    packages/soraos-installer/files/usr/share/calamares/branding/soraos/background.png \
+    packages/soraos-release/files/etc/sudoers.d/05-soraos; do
+    if [[ -e "$path" ]]; then
+        note "$path"
+    else
+        bad "missing $path"
+    fi
+done
+if [[ -x packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
+    && -x packages/soraos-installer/files/usr/bin/soraos-installer ]]; then
+    note "installer scripts are executable"
+else
+    bad "installer scripts must be executable"
+fi
+if grep -q '^branding: soraos$' packages/soraos-installer/files/etc/calamares/settings.conf \
+    && grep -q 'shellprocess@pacstrap' packages/soraos-installer/files/etc/calamares/settings.conf; then
+    note "Calamares settings select SoraOS branding and the pacstrap job"
+else
+    bad "Calamares settings do not select SoraOS branding or shellprocess@pacstrap"
+fi
+if grep -q '^kernel: linux-lts$' packages/soraos-installer/files/etc/calamares/modules/initcpio.conf; then
+    note "Calamares rebuilds the linux-lts initramfs"
+else
+    bad "Calamares initcpio module is not pinned to linux-lts"
+fi
+if grep -q 'pacstrap -C' packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
+    && grep -q 'soraos-desktop-meta' packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
+    && grep -q 'systemctl set-default graphical.target' packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap; then
+    note "installer pacstraps the SoraOS meta package set"
+else
+    bad "installer pacstrap job is missing the SoraOS meta package or graphical target"
+fi
+if grep -Fq "Server = file:///opt/soraos/repo/\$arch" packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
+    && grep -Fq "Server = https://mochi-sora.github.io/SoraOfficialWebsite/repo/\$arch" packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap; then
+    note "installer prefers the on-medium SoraOS repository"
+else
+    bad "installer must prefer file:///opt/soraos/repo/\$arch over the hosted mirror"
+fi
+if grep -q '^    inetutils$' packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap; then
+    note "installer includes inetutils (hostname)"
+else
+    bad "installer package set does not include inetutils"
+fi
+if grep -q 'soraos-installer.desktop' iso/airootfs/usr/local/bin/soraos-airootfs-setup; then
+    note "live desktop gets the installer launcher"
+else
+    bad "live setup does not install the installer launcher on the desktop"
+fi
+if [[ "$(stat -c %a packages/soraos-release/files/etc/sudoers.d/05-soraos 2>/dev/null)" == "440" ]]; then
+    note "installed wheel sudoers entry is 0440"
+else
+    bad "packages/soraos-release/files/etc/sudoers.d/05-soraos must be mode 0440"
+fi
+
+if grep -q "'calamares'" packages/soraos-installer/PKGBUILD; then
+    note "soraos-installer depends on the Calamares framework"
+else
+    bad "soraos-installer PKGBUILD does not depend on calamares"
+fi
+
+if grep -q 'INSTALL_CONFIG=ON' packages/calamares/PKGBUILD \
+    && grep -q "'python'" packages/calamares/PKGBUILD; then
+    note "Calamares is built with its default configs and Python modules"
+else
+    bad "Calamares PKGBUILD must install default configs and depend on python"
+fi
+
 echo "== live image =="
 for path in \
-    iso/airootfs/etc/plasmalogin.conf \
+    packages/soraos-branding/files/etc/plasmalogin.conf \
     iso/airootfs/etc/sudoers.d/10-sora-live \
     iso/airootfs/etc/pacman.d/hooks/90-soraos-setup.hook \
     iso/airootfs/usr/local/bin/soraos-airootfs-setup \
@@ -244,22 +336,28 @@ for path in \
     fi
 done
 
-if grep -q '^User=sora$' iso/airootfs/etc/plasmalogin.conf; then
-    note "Plasma Login Manager autologins sora"
+if grep -q '^User=sora$' iso/airootfs/usr/local/bin/soraos-airootfs-setup; then
+    note "live Plasma Login Manager autologins sora"
 else
-    bad "plasmalogin.conf does not autologin sora"
+    bad "live setup does not write the plasmalogin autologin"
 fi
-if grep -q '^Session=plasma.desktop$' iso/airootfs/etc/plasmalogin.conf; then
-    note "Plasma session selected"
+if grep -q '^Session=plasma.desktop$' iso/airootfs/usr/local/bin/soraos-airootfs-setup; then
+    note "live Plasma session selected"
 else
-    bad "plasmalogin.conf does not select plasma.desktop"
+    bad "live setup does not select plasma.desktop"
 fi
 
-plm_image="$(sed -n 's|^Image=file://||p' iso/airootfs/etc/plasmalogin.conf | head -1)"
-if [[ -n "$plm_image" && -f "packages/soraos-branding/files$plm_image" ]]; then
-    note "greeter wallpaper exists in soraos-branding: $plm_image"
+plm_image="$(sed -n 's|^Image=file://||p' packages/soraos-branding/files/etc/plasmalogin.conf | head -1)"
+if [[ -n "$plm_image" && -f "packages/soraos-branding/files$plm_image" ]] \
+    && grep -Fq "Image=file://$plm_image" iso/airootfs/usr/local/bin/soraos-airootfs-setup; then
+    note "greeter wallpaper is shared by the package and the live setup: $plm_image"
 else
-    bad "greeter wallpaper missing from soraos-branding: ${plm_image:-unset}"
+    bad "greeter wallpaper missing from soraos-branding or the live setup: ${plm_image:-unset}"
+fi
+if ! grep -q '^\[Autologin\]' packages/soraos-branding/files/etc/plasmalogin.conf; then
+    note "installed greeter does not autologin"
+else
+    bad "soraos-branding must not autologin an installed system"
 fi
 
 laf_id="$(sed -n 's/.*"Id": "\([^"]*\)".*/\1/p' \
@@ -324,6 +422,18 @@ if grep -q 'ANSI_COLOR="38;2;122;162;247"' packages/soraos-release/files/usr/sha
 else
     bad "os-release ANSI_COLOR is not the platform blue"
 fi
+if [[ -f packages/soraos-branding/files/etc/motd ]] \
+    && ! grep -q 'Live session' packages/soraos-branding/files/etc/motd; then
+    note "installed motd is not live-session specific"
+else
+    bad "packages/soraos-branding/files/etc/motd must not contain live-session text"
+fi
+if grep -q 'Live session' iso/airootfs/usr/local/bin/soraos-airootfs-setup \
+    && grep -q 'passwordless sudo' iso/airootfs/usr/local/bin/soraos-airootfs-setup; then
+    note "live setup writes the live-session motd"
+else
+    bad "live setup does not write the live-session motd"
+fi
 
 echo "== file_permissions =="
 for path in "${!file_permissions[@]}"; do
@@ -365,7 +475,7 @@ while IFS= read -r script; do
 done < <(find scripts iso/airootfs/usr/local/bin packages \
     \( -path '*/pkg' -o -path '*/src' \) -prune -o \
     -type f \( -name '*.sh' -o -name '*.install' -o -name 'soraos-airootfs-setup' \
-       -o -name 'livecd-sound' -o -path '*/usr/lib/soraos/*' \) -print | sort)
+       -o -name 'livecd-sound' -o -name 'soraos-installer' -o -path '*/usr/lib/soraos/*' \) -print | sort)
 
 if command -v shellcheck >/dev/null 2>&1; then
     while IFS= read -r script; do
@@ -376,7 +486,7 @@ if command -v shellcheck >/dev/null 2>&1; then
         fi
     done < <(find scripts packages \
         \( -path '*/pkg' -o -path '*/src' \) -prune -o \
-        -type f \( -name '*.sh' -o -path '*/usr/lib/soraos/*' \) -print | sort)
+        -type f \( -name '*.sh' -o -name 'soraos-installer' -o -path '*/usr/lib/soraos/*' \) -print | sort)
 else
     echo "  skip    shellcheck not installed"
 fi

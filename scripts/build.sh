@@ -70,7 +70,8 @@ trap cleanup_staged_repo EXIT
 # pacman cannot reuse an older build whose checksum no longer matches the DB.
 find "$ROOT/.cache/pacman/pkg" -maxdepth 1 -type f \
     \( -name 'soraos-*.pkg.tar.zst*' -o -name 'sora-agent-*.pkg.tar.zst*' \
-       -o -name 'sora-desk-*.pkg.tar.zst*' -o -name 'python-questionary-*.pkg.tar.zst*' \) \
+       -o -name 'sora-desk-*.pkg.tar.zst*' -o -name 'python-questionary-*.pkg.tar.zst*' \
+       -o -name 'calamares-*.pkg.tar.zst*' \) \
     -delete
 
 # Rootless builds cannot write the host's /var/cache/pacman/pkg. Give mkarchiso

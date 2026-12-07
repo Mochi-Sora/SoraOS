@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# Install the SoraOS package set into a mounted Calamares target root.
+#
+# This is the package-based install path: it bootstraps the target with
+# pacstrap from the same repositories the live system uses, then applies the
+# package-owned SoraOS helpers inside the target. Calamares' own modules take
+# over afterwards for fstab, users, services, initramfs, and the bootloader.
+set -euo pipefail
+
+ROOT="${1:-}"
+PACKAGES=(
+    # Base system and the LTS kernel
+    base
+    linux-lts
+    linux-lts-headers
+    linux-firmware
+    intel-ucode
+    amd-ucode
+    mkinitcpio
+    archlinux-keyring
+    pacman-mirrorlist
+    sudo
+
+    # Basic tools expected on an installed desktop
+    nano
+    less
+    man-db
+    bash-completion
+    inetutils
+
+    # Networking
+    networkmanager
+    wpa_supplicant
+    wireless-regdb
+    iw
+    iptables
+
+    # Bootloader and filesystem tooling
+    grub
+    efibootmgr
+    os-prober
+    dosfstools
+    e2fsprogs
+    exfatprogs
+    f2fs-tools
+    ntfs-3g
+    btrfs-progs
+    xfsprogs
+    gptfdisk
+    parted
+    cryptsetup
+
+    # Audio/graphics provider pins. These match the live image so pacman
+    # never has to choose between jack2 and pipewire-jack (or between
+    # multiple Vulkan/OpenGL providers) non-interactively.
+    sof-firmware
+    alsa-utils
+    pipewire
+    pipewire-pulse
+    pipewire-alsa
+    pipewire-jack
+    wireplumber
+    bluez
+    bluez-utils
+    power-profiles-daemon
+    vulkan-intel
+    vulkan-radeon
+    mesa
+    intel-media-driver
+    libva-intel-driver
+
+    # The SoraOS product layer
+    soraos-desktop-meta
+)
+
+die() { echo "error: $*" >&2; exit 1; }
+log() { printf '==> %s\n' "$*"; }
+
+[[ "$(id -u)" -eq 0 ]] || die "the SoraOS installer must run as root"
+[[ -n "$ROOT" && "$ROOT" != "/" ]] || die "refusing target root '$ROOT'"
+mountpoint -q "$ROOT" || die "$ROOT is not a mount point"
+command -v pacstrap >/dev/null 2>&1 || die "pacstrap not found (install arch-install-scripts)"
+command -v pacman-key >/dev/null 2>&1 || die "pacman-key not found"
+
+log "Preparing the live and target pacman keyrings"
+pacman-key --init
+pacman-key --populate archlinux soraos
+
+install -d -m 0755 \
+    "$ROOT/etc/pacman.d/gnupg" \
+    "$ROOT/var/lib/pacman" \
+    "$ROOT/var/cache/pacman/pkg"
+pacman-key --gpgdir "$ROOT/etc/pacman.d/gnupg" --init
+pacman-key --gpgdir "$ROOT/etc/pacman.d/gnupg" --populate archlinux soraos
+
+log "Writing the target install configuration"
+# The target is intentionally empty at this point. The install config reads
+# the live system's mirrorlists, and the target's pacman-mirrorlist and
+# soraos-mirrorlist packages provide the real files during pacstrap. Copying
+# them first would make pacman report a file conflict.
+cat >"$ROOT/etc/pacman-install.conf" <<'EOF'
+[options]
+Architecture = auto
+Color
+ParallelDownloads = 5
+SigLevel = Required DatabaseOptional
+LocalFileSigLevel = Optional
+
+[core]
+Include = /etc/pacman.d/mirrorlist
+
+[extra]
+Include = /etc/pacman.d/mirrorlist
+
+[soraos]
+SigLevel = Required DatabaseOptional
+# Prefer the exact signed repository staged on the live medium so the
+# installed versions match the ISO. The hosted mirror is the fallback.
+Server = file:///opt/soraos/repo/$arch
+Server = https://mochi-sora.github.io/SoraOfficialWebsite/repo/$arch
+EOF
+
+log "Installing the SoraOS package set (this is the slow step)"
+# stdin from /dev/null keeps pacman from blocking on a provider prompt.
+pacstrap -C "$ROOT/etc/pacman-install.conf" "$ROOT" "${PACKAGES[@]}" </dev/null
+
+rm -f "$ROOT/etc/pacman-install.conf"
+
+log "Applying the SoraOS release and repository helpers in the target"
+chroot "$ROOT" /usr/lib/soraos/write-release
+chroot "$ROOT" /usr/lib/soraos/add-repo
+chroot "$ROOT" pacman-key --populate archlinux soraos
+chroot "$ROOT" ldconfig
+chroot "$ROOT" systemctl set-default graphical.target
+
+log "SoraOS package installation complete"

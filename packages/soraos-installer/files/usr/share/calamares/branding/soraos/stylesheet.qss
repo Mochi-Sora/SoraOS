@@ -1,0 +1,114 @@
+/* SoraOS Calamares palette: the same blue/purple over the dark base as the
+ * SoraOS Plasma color scheme and website. */
+
+QMainWindow,
+QDialog {
+    background-color: #0d1117;
+}
+
+QLabel {
+    color: #c0caf5;
+    background: transparent;
+}
+
+QCheckBox,
+QRadioButton {
+    color: #c0caf5;
+    background: transparent;
+}
+
+QPushButton {
+    background-color: #1b2230;
+    color: #e6edf3;
+    border: 1px solid #2a3347;
+    border-radius: 6px;
+    padding: 6px 16px;
+}
+
+QPushButton:hover {
+    border-color: #7aa2f7;
+}
+
+QPushButton:pressed {
+    background-color: #7aa2f7;
+    color: #0d1117;
+}
+
+QPushButton:disabled {
+    color: #6b7280;
+    border-color: #1b2230;
+}
+
+QLineEdit,
+QComboBox,
+QSpinBox,
+QDoubleSpinBox,
+QTextEdit,
+QPlainTextEdit {
+    background-color: #111827;
+    color: #e6edf3;
+    border: 1px solid #2a3347;
+    border-radius: 4px;
+    padding: 4px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #111827;
+    color: #e6edf3;
+    selection-background-color: #7aa2f7;
+    selection-color: #0d1117;
+}
+
+QProgressBar {
+    background-color: #111827;
+    border: 1px solid #2a3347;
+    border-radius: 4px;
+    text-align: center;
+    color: #c0caf5;
+}
+
+QProgressBar::chunk {
+    background-color: #7aa2f7;
+    border-radius: 3px;
+}
+
+QGroupBox {
+    border: 1px solid #2a3347;
+    border-radius: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+}
+
+QGroupBox::title {
+    subcontrol-origin: margin;
+    left: 10px;
+    padding: 0 4px;
+    color: #bb9af7;
+}
+
+QListWidget,
+QTreeView,
+QTableView {
+    background-color: #0d1117;
+    color: #e6edf3;
+    alternate-background-color: #111827;
+    border: 1px solid #2a3347;
+}
+
+QHeaderView::section {
+    background-color: #1b2230;
+    color: #c0caf5;
+    border: 1px solid #2a3347;
+    padding: 4px;
+}
+
+QScrollArea {
+    border: none;
+    background: transparent;
+}
+
+QToolTip {
+    background-color: #1b2230;
+    color: #e6edf3;
+    border: 1px solid #7aa2f7;
+}
