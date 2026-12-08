@@ -114,7 +114,7 @@ Run these inside the live desktop unless noted otherwise.
 - [ ] Firmware menu shows **SoraOS Live** with the SoraOS splash on BIOS.
 - [ ] systemd-boot menu appears within 5 seconds and boots the LTS entry.
 - [ ] No `systemd-firstboot` prompt appears; boot reaches the greeter directly.
-- [ ] Plymouth is not configured; boot messages are acceptable for M2b.
+- [ ] Plymouth is not configured; boot messages are acceptable for M3.
 - [ ] `cat /etc/os-release` shows `ID=soraos`, `ID_LIKE=arch`.
 - [ ] `hostnamectl` reports `soraos`.
 - [ ] `uname -r` ends in `-lts`.

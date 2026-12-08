@@ -101,7 +101,7 @@ recommended for this project.
 ## Testing Secure Boot
 
 `run_archiso -s` boots OVMF with Secure Boot enabled. The current unsigned
-M2b ISO is expected to fail. To test a future signed image:
+M3 ISO is expected to fail. To test a future signed image:
 
 1. Boot a Linux VM with OVMF and enroll `db.crt` into the firmware `db`
    (`sbctl enroll-keys --microsoft` or firmware setup).
