@@ -42,7 +42,7 @@ packages/<name>/PKGBUILD
         │
         ▼
 scripts/build-repo.sh
-        │  makepkg --nodeps --cleanbuild --clean
+        │  makechrootpkg (devtools chroot, packaging/makepkg.conf)
         ▼
 repo/x86_64/<name>-<version>-<arch>.pkg.tar.zst
         │  gpg --detach-sign
@@ -55,6 +55,8 @@ repo/x86_64/soraos.db.tar.gz  ←  repo-add --sign
 staged into the ISO profile     scripts/publish-mirror.sh
 airootfs/opt/soraos/repo        dereferenced static mirror
                                 SoraOfficialWebsite/repo/x86_64
+
+repo/archive/  ←  the last version of anything a build no longer produces
 ```
 
 `scripts/build.sh` runs the repository build automatically, stages a copy
@@ -79,6 +81,32 @@ again after copying. This is a development host and test key; see
 [secureboot.md](secureboot.md) for why repository signing and boot signing are
 different, and `README.md` for the production-key gate.
 
+## Build reproducibility
+
+`make repo` and `make repo-chroot` run the same script with different engines:
+
+- **host** — `makepkg --config packaging/makepkg.conf` in each package directory.
+  Fast, but it links against the build host's libraries, so it is not
+  publishable.
+- **chroot** — `makechrootpkg` against `repo/.chroot`. Each package's `depends`
+  and `makedepends` are installed into the chroot before it builds, and each
+  built package is installed back into the root chroot before its dependents
+  are attempted. This is the publishable path.
+
+Both engines read `packaging/makepkg.conf`, so `CARCH`, the compiler flags,
+`PKGEXT`, and the zstd options belong to the repository rather than to whichever
+machine ran the build. `SOURCE_DATE_EPOCH` comes from the last commit, so the
+build date recorded in the packages is stable for a given tree.
+
+`repo/archive/` keeps the previous version of any package a build no longer
+produces, so a user can `pacman -U` an older `[soraos]` package after a bad
+release instead of rebuilding it.
+
+Publication is ordered for a client that syncs while it runs: packages are
+copied first, then `soraos.db` is staged and renamed into place, then packages
+the new database no longer references are removed. A complete repository is
+never deleted and re-created.
+
 ## Package ownership
 
 | Package | Milestone | Purpose |
@@ -87,6 +115,7 @@ different, and `README.md` for the production-key gate.
 | `soraos-mirrorlist` | M2a | Hosted and on-medium `[soraos]` server list |
 | `soraos-release` | M2a | `/etc/os-release`, `/etc/issue`, `/etc/lsb-release`, release helpers and hooks |
 | `soraos-branding` | M2a | Wallpapers, look-and-feel, color scheme, icons, MOTD, and skel defaults |
+| `soraos-defaults` | M3 | Installed-system system defaults; owns `HOOKS` in `/etc/mkinitcpio.conf.d/` |
 | `soraos-desktop-meta` | M2a | Plasma, KDE applications, products, networking, audio, and graphics dependencies |
 | `sora-agent` | M2b | SoraAgent runtime, `sora`, `sora-gateway`, and `sora-memory` |
 | `sora-desk` | M2b | Native Tauri SoraDesk client, built against Arch WebKitGTK |
@@ -187,12 +216,17 @@ the ISO.
 
 ```
 make check   static validation (packages, kernel names, repository, branding)
-make repo    makepkg → detached signatures → repo-add → signature verification
+make repo    makepkg on the host → signatures → repo-add → verification
+make repo-chroot
+             makechrootpkg in repo/.chroot → signatures → repo-add → verification
 make iso     build-repo.sh (unless SORAOS_SKIP_REPO=1)
              └─ stage repo → mkarchiso 92 → squashfs → xorriso
-make publish verify → dereference → copy into the static mirror checkout
+make publish verify → copy packages → rename db into place → prune → verify
 make run     QEMU UEFI (run_archiso when available, plain QEMU otherwise)
 ```
+
+Only `make repo-chroot` produces a repository that should be published; the
+host engine exists so that ISO iteration does not need root.
 
 archiso 92 supports unprivileged builds through
 `unshare --map-auto --map-root-user`. The build script verifies this and falls
@@ -240,6 +274,32 @@ the hosted `[soraos]` mirror. The `file:///opt/soraos/repo/$arch` server is a
 live-medium fallback; after installation, the HTTPS mirror is the durable
 source. LVM is disabled in the partition page, LUKS uses LUKS1 for GRUB
 compatibility, and GRUB is the only installed bootloader.
+
+## The installed initramfs
+
+The installer can encrypt the root with LUKS1. For that layout Calamares'
+`grubcfg` module writes `cryptdevice=UUID=…:<mapper> root=/dev/mapper/<mapper>`
+onto the kernel command line, but those arguments only work when the initramfs
+contains the `encrypt` hook. mkinitcpio executes hooks in `HOOKS` order, so
+`encrypt` must appear before `filesystems`; otherwise the root mount is
+attempted before the mapping exists.
+
+Calamares' `initcpiocfg` module can prepend or append a whole hook list and
+cannot insert one in the middle, so the position cannot be expressed in
+`/etc/calamares/modules/initcpiocfg.conf`. `soraos-defaults` therefore ships
+`/etc/mkinitcpio.conf.d/10-soraos.conf`, which:
+
+- leaves the archiso live medium alone (it checks for `archiso` in `HOOKS`);
+- is idempotent when an administrator already placed `encrypt` somewhere;
+- otherwise inserts `encrypt` immediately before `filesystems`.
+
+The hook is inert when no `cryptdevice=` is on the command line, so the same
+drop-in is correct on unencrypted installs. Because it is a package rather than
+installer configuration, a hand-built Arch system with `[soraos]` on top boots
+the same way as a Calamares install.
+
+Verify an encrypted install with `lsinitcpio /boot/initramfs-linux-lts.img |
+grep encrypt`; the binary must be present before `filesystems` runs.
 
 ## Secure Boot
 

@@ -1,0 +1,14 @@
+pkgname=soraos-defaults
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='SoraOS system defaults: initramfs hooks for the installed system'
+arch=('any')
+url='https://github.com/Mochi-Sora/SoraOS'
+license=('AGPL-3.0-only')
+depends=('mkinitcpio')
+options=('!strip')
+
+package() {
+    install -d "$pkgdir"
+    cp -a "$startdir/files/." "$pkgdir/"
+}

@@ -30,10 +30,14 @@ make repo
 
 Expected:
 
-- `repo/x86_64` contains eleven packages, `soraos.db`, `soraos.files`, and a
+- `repo/x86_64` contains twelve packages, `soraos.db`, `soraos.files`, and a
   detached `.sig` for each package and database. This includes
-  `calamares-3.4.2` and `soraos-installer-0.1.0` in M3.
+  `calamares-3.4.2`, `soraos-defaults-0.1.0`, and `soraos-installer-0.1.0`.
 - `build-repo.sh` ends with all `gpg --verify` calls succeeding.
+- `sudo make repo-chroot` builds the same twelve packages inside
+  `repo/.chroot`; no artifact under `repo/x86_64` is left root-owned.
+- A build that stops producing a package leaves the previous version in
+  `repo/archive/` and out of the published `soraos.db`.
 - `repo/keys/` and `repo/x86_64/` do not appear in `git status`; only the public
   keyring under `packages/soraos-keyring/files/` is committed.
 - SoraDesk's source build runs the 69-check protocol smoke suite before the
@@ -75,7 +79,9 @@ curl -fsSI https://mochi-sora.github.io/SoraOfficialWebsite/repo/x86_64/soraos.d
 
 The mirror path must be a regular file, not a symlink, and the `.sig` files must
 verify with the committed keyring. GitHub Pages can take a minute to deploy a
-new directory.
+new directory, and caches `.db` files for roughly ten minutes with no way to
+override it, so `pacman -Syy` immediately after a publish can still see the
+previous database. Wait and retry before reporting a missing package.
 
 After `make iso`, confirm the staged copy was removed from the working tree:
 
@@ -131,7 +137,7 @@ Run these inside the live desktop unless noted otherwise.
 ### Signed [soraos] repository and hosted mirror
 
 - [ ] `pacman-key --list-keys` includes the **SoraOS Test Repository** key.
-- [ ] `pacman -Sl soraos` lists all nine packages.
+- [ ] `pacman -Sl soraos` lists all twelve packages.
 - [ ] `sudo pacman -Syy` exits 0 without a keyring or signature error.
 - [ ] `/etc/pacman.conf` contains `[soraos]` with
       `SigLevel = Required DatabaseOptional` and
@@ -281,9 +287,14 @@ fallback.
 - [ ] `findmnt /` and `findmnt /boot/efi` show the expected filesystems.
 - [ ] `sudo grep -R archiso /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d` finds
       nothing, and the `linux-lts` initramfs does not include the archiso hook.
+- [ ] `lsinitcpio /boot/initramfs-linux-lts.img` lists the `encrypt` hook on
+      every install, encrypted or not (`soraos-defaults` owns the position).
+- [ ] A LUKS1 install prompts for the passphrase once and reaches the
+      graphical login. This is the check that catches a missing
+      `encrypt` hook; see `docs/architecture.md`.
 - [ ] NetworkManager starts and the network comes up; Bluetooth and PipeWire
       work where hardware exists.
-- [ ] `sudo pacman -Syy` exits 0; `pacman -Sl soraos` lists all eleven
+- [ ] `sudo pacman -Syy` exits 0; `pacman -Sl soraos` lists all twelve
       packages.
 - [ ] SoraDesk opens and connects to the local bridge. SoraAgent commands work.
 - [ ] The SoraOS look-and-feel and color scheme are selected for the new user.
@@ -295,7 +306,7 @@ fallback.
 | UEFI | GPT / ext4 | none | GRUB EFI, LTS kernel, graphical login |
 | BIOS | MBR / ext4 | none | GRUB BIOS, LTS kernel, graphical login |
 | UEFI | GPT / btrfs | none | GRUB EFI, LTS kernel, graphical login |
-| UEFI | GPT / ext4 | LUKS1 | GRUB unlocks root, LTS kernel, graphical login |
+| UEFI | GPT / ext4 | LUKS1 | GRUB boots an unencrypted /boot, the initramfs prompts once, graphical login |
 
 ## Release checks
 

@@ -3,7 +3,7 @@
 # already present. This script does not install anything.
 set -euo pipefail
 
-packages=(archiso qemu-desktop edk2-ovmf librsvg base-devel gnupg rust nodejs npm python-build python-installer python-wheel python-setuptools webkit2gtk-4.1 gtk3 cmake ninja extra-cmake-modules kcoreaddons kpmcore libpwquality qt6-declarative qt6-svg qt6-tools qt6-translations yaml-cpp python polkit hicolor-icon-theme)
+packages=(archiso qemu-desktop edk2-ovmf librsvg base-devel devtools gnupg rust nodejs npm python-build python-installer python-wheel python-setuptools webkit2gtk-4.1 gtk3 cmake ninja extra-cmake-modules kcoreaddons kpmcore libpwquality qt6-declarative qt6-svg qt6-tools qt6-translations yaml-cpp python polkit hicolor-icon-theme)
 echo "Install the build/test toolchain with:"
 echo
 echo "  sudo pacman -S --needed ${packages[*]}"
@@ -20,6 +20,8 @@ check() {
 
 check mkarchiso "$(command -v mkarchiso || echo /usr/bin/mkarchiso)"
 check run_archiso "$(command -v run_archiso || echo /usr/bin/run_archiso)"
+check makechrootpkg "$(command -v makechrootpkg || echo /usr/bin/makechrootpkg)"
+check mkarchroot "$(command -v mkarchroot || echo /usr/bin/mkarchroot)"
 check qemu "$(command -v qemu-system-x86_64 || echo /usr/bin/qemu-system-x86_64)"
 check rsvg-convert "$(command -v rsvg-convert || echo /usr/bin/rsvg-convert)"
 check makepkg "$(command -v makepkg || echo /usr/bin/makepkg)"
@@ -61,3 +63,9 @@ echo "M2b builds SoraDesk from source with rust/nodejs/npm, and builds the"
 echo "Python packages with python-build and python-installer. M3 builds the"
 echo "Calamares framework from source with cmake/ninja, Qt 6, KF 6, KPMcore,"
 echo "yaml-cpp, and libpwquality."
+echo
+echo "Package builds: 'make repo' falls back to a host build, which is fine for"
+echo "iteration but not publishable. A publishable repository needs devtools and"
+echo "root, because every package is built in a clean chroot:"
+echo
+echo "  sudo make repo-chroot"

@@ -38,7 +38,7 @@ for mode in "${bootmodes[@]}"; do
 done
 
 echo "== package list =="
-local_pkgs=(soraos-keyring soraos-mirrorlist soraos-release soraos-branding soraos-desktop-meta python-questionary sora-agent sora-desk sora-desk-bridge calamares soraos-installer)
+local_pkgs=(soraos-keyring soraos-mirrorlist soraos-defaults soraos-release soraos-branding soraos-desktop-meta python-questionary sora-agent sora-desk sora-desk-bridge calamares soraos-installer)
 if command -v pacman >/dev/null 2>&1; then
     mapfile -t pkgs < <(sed '/^\s*#/d;/^\s*$/d' iso/packages.x86_64)
     missing=()
@@ -102,6 +102,82 @@ for f in iso/efiboot/loader/entries/*.conf iso/syslinux/*.cfg; do
         bad "$f does not reference %KERNEL_PARAMS%"
     fi
 done
+
+echo "== initramfs =="
+# Installed systems can have a LUKS root. That layout only boots when the
+# initramfs carries the `encrypt` hook ahead of `filesystems`, because
+# mkinitcpio executes hooks in array order and Calamares writes
+# "cryptdevice=... root=/dev/mapper/..." onto the kernel command line.
+#
+# This is checked behaviourally by sourcing the drop-in with realistic HOOKS.
+# A grep for the word "encrypt" cannot catch an ordering mistake, which is the
+# actual failure mode.
+mkinitcpio_dropin="packages/soraos-defaults/files/etc/mkinitcpio.conf.d/10-soraos.conf"
+if [[ -f "$mkinitcpio_dropin" ]]; then
+    note "$mkinitcpio_dropin exists"
+else
+    bad "missing $mkinitcpio_dropin (an encrypted install will not boot)"
+fi
+
+encrypt_hook_order_ok() {
+    local base="$1"
+    local -a hooks
+    read -r -a hooks <<<"$base"
+    (
+        HOOKS=("${hooks[@]}")
+        # shellcheck disable=SC1090
+        source "$mkinitcpio_dropin"
+        local hook seen=0
+        for hook in "${HOOKS[@]}"; do
+            [[ "$hook" == encrypt ]] && seen=1
+            [[ "$hook" == filesystems && "$seen" -eq 0 ]] && exit 1
+        done
+        [[ "$seen" -eq 1 ]] || exit 1
+    )
+}
+
+if [[ -f "$mkinitcpio_dropin" ]]; then
+    for base in \
+        "base udev autodetect microcode modconf kms keyboard keymap consolefont block filesystems fsck" \
+        "base udev autodetect modconf block filesystems" \
+        "base udev block filesystems"; do
+        if encrypt_hook_order_ok "$base"; then
+            note "encrypt precedes filesystems for: $base"
+        else
+            bad "drop-in does not place encrypt before filesystems for: $base"
+        fi
+    done
+
+    if (
+        HOOKS=(base udev encrypt block filesystems fsck)
+        before="${HOOKS[*]}"
+        # shellcheck disable=SC1090
+        source "$mkinitcpio_dropin"
+        [[ "${HOOKS[*]}" == "$before" ]]
+    ); then
+        note "drop-in leaves an existing encrypt hook where the admin put it"
+    else
+        bad "drop-in duplicates or relocates an existing encrypt hook"
+    fi
+
+    if (
+        HOOKS=(base udev microcode modconf memdisk archiso archiso_loop_mnt block filesystems keyboard)
+        before="${HOOKS[*]}"
+        # shellcheck disable=SC1090
+        source "$mkinitcpio_dropin"
+        [[ "${HOOKS[*]}" == "$before" ]]
+    ); then
+        note "drop-in leaves the live archiso HOOKS untouched"
+    else
+        bad "drop-in modifies the archiso live HOOKS; the ISO would stop finding its root"
+    fi
+fi
+
+if grep -q "'soraos-defaults'" packages/soraos-desktop-meta/PKGBUILD; then
+    note "desktop meta installs soraos-defaults"
+else
+    bad "soraos-desktop-meta must depend on soraos-defaults or installed systems lose the initramfs hook"
+fi
 
 echo "== live boot behavior =="
 # mkarchiso writes /etc/machine-id as "uninitialized", which makes
@@ -463,6 +539,64 @@ if (
     note "file_permissions survives function-scoped sourcing"
 else
     bad "file_permissions is function-local; use a plain assignment in profiledef.sh"
+fi
+
+echo "== build integrity =="
+if [[ -f packaging/makepkg.conf ]]; then
+    note "packaging/makepkg.conf pins the build toolchain"
+else
+    bad "missing packaging/makepkg.conf; packages would inherit the build host's flags"
+fi
+if grep -q "^PKGEXT='.pkg.tar.zst'" packaging/makepkg.conf 2>/dev/null; then
+    note "pinned PKGEXT is .pkg.tar.zst"
+else
+    bad "packaging/makepkg.conf must pin PKGEXT to .pkg.tar.zst"
+fi
+if grep -q 'makechrootpkg' scripts/build-repo.sh \
+    && grep -q 'SORAOS_BUILD_ENGINE' scripts/build-repo.sh \
+    && grep -q 'packaging/makepkg.conf' scripts/build-repo.sh; then
+    note "build-repo.sh can build in a clean chroot with the pinned config"
+else
+    bad "build-repo.sh must build in a devtools chroot using packaging/makepkg.conf"
+fi
+nodeps_scope="$(sed -n '/^NODEPS_PACKAGES=(/,/^)/p' scripts/build-repo.sh)"
+if [[ "$nodeps_scope" == *soraos-desktop-meta* && "$nodeps_scope" != *sora-desk* ]]; then
+    note "--nodeps is limited to the metapackage"
+else
+    bad "NODEPS_PACKAGES must list only soraos-desktop-meta"
+fi
+if grep -q 'archive_superseded' scripts/build-repo.sh && grep -q 'repo/archive' scripts/build-repo.sh; then
+    note "superseded packages are archived for downgrades"
+else
+    bad "build-repo.sh does not keep superseded packages"
+fi
+
+echo "== build order =="
+build_order="$(sed -n '/^PACKAGES=(/,/^)/p' scripts/build-repo.sh | tr -s '[:space:]' ' ')"
+missing_order=()
+while IFS= read -r dir; do
+    name="${dir%/}"
+    name="${name##*/}"
+    [[ " $build_order " == *" $name "* ]] || missing_order+=("$name")
+done < <(find packages -mindepth 1 -maxdepth 1 -type d | sort)
+if ((${#missing_order[@]})); then
+    bad "packages not in the PACKAGES build order: ${missing_order[*]}"
+else
+    note "every packages/* directory is in the build order"
+fi
+
+echo "== mirror publication =="
+if grep -Fq 'mv -f "$staged" "$TARGET/$db"' scripts/publish-mirror.sh; then
+    note "the database is swapped by rename instead of being deleted first"
+else
+    bad "publish-mirror.sh must rename the staged database into place"
+fi
+copy_line="$(grep -n 'copying packages' scripts/publish-mirror.sh | head -1 | cut -d: -f1)"
+swap_line="$(grep -n 'swapping \$db' scripts/publish-mirror.sh | head -1 | cut -d: -f1)"
+if [[ -n "$copy_line" && -n "$swap_line" && "$copy_line" -lt "$swap_line" ]]; then
+    note "packages are published before the database"
+else
+    bad "publish-mirror.sh must publish packages before the database"
 fi
 
 echo "== scripts =="
