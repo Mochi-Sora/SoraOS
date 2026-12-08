@@ -169,4 +169,27 @@ if [[ -n "$iso" ]]; then
     echo
     echo "Built: $iso"
     echo "SHA256: $(cut -d' ' -f1 "$iso.sha256")"
+
+    # Signing the checksum, not the ISO: the checksum file is the small,
+    # human-verifiable artifact, and signing it keeps the release key off the
+    # multi-gigabyte download path. Use a RELEASE key here, never the [soraos]
+    # package key — package signing and release signing are different trust
+    # stores (see docs/secureboot.md).
+    if [[ -n "${SORAOS_RELEASE_KEYID:-}" ]]; then
+        release_gnupg="${SORAOS_RELEASE_GNUPGHOME:-$HOME/.gnupg}"
+        if GNUPGHOME="$release_gnupg" gpg --batch --yes \
+            --local-user "$SORAOS_RELEASE_KEYID" \
+            --detach-sign --no-armor "$iso.sha256"; then
+            echo "Signed: $iso.sha256.sig (key $SORAOS_RELEASE_KEYID)"
+        else
+            echo "error: could not sign $iso.sha256 with $SORAOS_RELEASE_KEYID" >&2
+            echo "       a passphrase-protected release key needs a gpg-agent with" >&2
+            echo "       the key unlocked; the ISO itself is still usable." >&2
+        fi
+    else
+        echo
+        echo "Note: the checksum is unsigned. Set SORAOS_RELEASE_KEYID (and"
+        echo "      SORAOS_RELEASE_GNUPGHOME if needed) to publish a verifiable"
+        echo "      release artifact."
+    fi
 fi
