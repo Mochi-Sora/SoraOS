@@ -164,6 +164,8 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users; `soraos-branding` 0.2.0 adds the SoraOS greeter wallpaper for the
   installed Plasma Login Manager.
+- `sora-agent` is updated to 0.4.2, which ships the Sora Protocol v2 core. The
+  M2b section records the original 0.4.1 integration.
 
 ### Known limitations in M3
 
