@@ -115,6 +115,10 @@
 
 ### What M2b adds
 
+> The package definitions now build `sora-agent` 0.4.3, `sora-desk` 0.2.7, and
+> `sora-desk-bridge` 0.2.7. The versions below are the original M2b integration
+> snapshot.
+
 - `sora-agent` 0.4.1, built from the upstream release source, with the OpenAI,
   CLI, PDF, and questionary dependencies supplied by Arch packages. The
   release's `AGENT.md` framework primer is included in the wheel.
