@@ -286,7 +286,7 @@ fi
 if grep -q 'websockets>=15,<18' packages/sora-desk-bridge/PKGBUILD; then
     note "bridge websockets guard is the tested Arch version"
 else
-    bad "bridge websockets guard is missing; verify the smoke suite before changing it"
+    bad "bridge websockets guard is missing; verify the v2 smoke suite before changing it"
 fi
 if grep -qx 'soraos-desktop-meta' iso/packages.x86_64 \
     && grep -qx 'sora-agent' iso/packages.x86_64 \
