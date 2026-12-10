@@ -40,7 +40,7 @@ Expected:
   `repo/archive/` and out of the published `soraos.db`.
 - `repo/keys/` and `repo/x86_64/` do not appear in `git status`; only the public
   keyring under `packages/soraos-keyring/files/` is committed.
-- SoraDesk's source build runs the 69-check protocol smoke suite before the
+- SoraDesk's source build runs the version-consistency check before the
   package is created.
 
 Verify independently with the repository keyring:
@@ -65,10 +65,10 @@ python -m venv /tmp/soradesk-bridge-test
 /tmp/soradesk-bridge-test/bin/pip install --no-deps /path/to/SoraAgent
 /tmp/soradesk-bridge-test/bin/pip install --no-deps /path/to/SoraDesk/bridge
 /tmp/soradesk-bridge-test/bin/pip install 'websockets==17.2'
-/tmp/soradesk-bridge-test/bin/python /path/to/SoraDesk/bridge/tests/smoke.py
+/tmp/soradesk-bridge-test/bin/python /path/to/SoraDesk/bridge/tests/v2_smoke.py
 ```
 
-Expect `smoke: all checks passed`. Re-run this after a SoraDesk bridge bump.
+Expect `v2 smoke: all checks passed`. Re-run this after a SoraDesk bridge bump.
 
 ### Hosted mirror checks
 

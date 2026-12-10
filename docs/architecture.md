@@ -173,10 +173,10 @@ Arch WebKitGTK, GLib, and ICU ABIs. The build uses the Tauri CLI
 `frontendDist`; a bare `cargo build --release` uses the dev-server URL.
 
 The package installs the binary, desktop entry, icons, and license. Its check
-phase runs the 69-check client protocol smoke suite before packaging. SoraDesk
-can connect to a local bridge, an SSH tunnel, or an opt-in direct-IP endpoint;
-the live image's default local path is SoraDesk → `sora-desktop` →
-SoraAgent.
+phase runs the version-consistency check before packaging. SoraDesk speaks Sora
+Protocol v2 and can connect to a local bridge, an SSH tunnel, or an opt-in
+direct-IP endpoint; the live image's default local path is SoraDesk →
+`sora-desktop` → SoraAgent.
 
 ## Linux-lts wiring
 
