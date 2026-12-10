@@ -164,8 +164,9 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users; `soraos-branding` 0.2.0 adds the SoraOS greeter wallpaper for the
   installed Plasma Login Manager.
-- `sora-agent` is updated to 0.4.2, which ships the Sora Protocol v2 core. The
-  M2b section records the original 0.4.1 integration.
+- `sora-agent` is updated to 0.4.3, which publishes Sora Protocol v2 and
+  deprecates v1 (removal in 0.5.0), with `sora-desk` and `sora-desk-bridge` at
+  0.2.7. The M2b section records the original 0.4.1/0.2.6 integration.
 
 ### Known limitations in M3
 
@@ -178,7 +179,8 @@
 - **Package signing is not Secure Boot signing.** It authenticates `[soraos]`
   packages to pacman; it does not make the ISO boot under Secure Boot.
 - **SoraDesk and bridge update actions are not the SoraOS update path.**
-  The 0.2.6 client exposes **Update SoraAgent** and remote framework updates;
+  The 0.2.7 client defaults to Sora Protocol v2 and exposes **Update SoraAgent**
+  and remote framework updates;
   on SoraOS these packages are rebuilt and updated with `sudo pacman -Syu`.
   The packaged client is rebuilt from source for each package release.
 - **Validated in QEMU only so far.** The UEFI/BIOS live boot matrix, the
