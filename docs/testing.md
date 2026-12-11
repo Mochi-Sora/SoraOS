@@ -157,7 +157,7 @@ Run these inside the live desktop unless noted otherwise.
 
 ### SoraAgent and the bridge
 
-- [ ] `sora --version` prints `sora-agent 0.4.7`.
+- [ ] `sora --version` prints `sora-agent 0.4.8`.
 - [ ] `sora --help` starts without an import error.
 - [ ] `sora-memory --help` and `sora-gateway --help` start without an import error.
 - [ ] `sora-desktop --version` prints `sora-desktop 0.3.0`.
