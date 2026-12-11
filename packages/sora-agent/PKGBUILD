@@ -1,12 +1,12 @@
 pkgname=sora-agent
-pkgver=0.4.8
+pkgver=0.5.0
 pkgrel=1
 pkgdesc='Model-agnostic agent runtime with human approval and quality gates'
 arch=('any')
 url='https://github.com/Mochi-Sora/SoraAgent'
 license=('AGPL-3.0-only')
 depends=(
-    'python'
+    'python>=3.11'
     'python-openai'
     'python-pypdf'
     'python-questionary'
@@ -20,7 +20,7 @@ optdepends=(
 )
 makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/Mochi-Sora/SoraAgent/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('0df3f0ce264c1f17698bf0771244e40cd15a29c981f5f939e1f277f65d00536e')
+sha256sums=('4bf7ea6f102a791ccb277a038312f8cc7b7024aada6f2048952f84a82d86d741')
 
 build() {
     cd "SoraAgent-$pkgver"
