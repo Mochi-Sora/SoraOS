@@ -115,7 +115,7 @@
 
 ### What M2b adds
 
-> The package definitions now build `sora-agent` 0.4.5, `sora-desk` 0.3.0, and
+> The package definitions now build `sora-agent` 0.4.6, `sora-desk` 0.3.0, and
 > `sora-desk-bridge` 0.3.0. The versions below are the original M2b integration
 > snapshot.
 
@@ -168,7 +168,7 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users; `soraos-branding` 0.2.0 adds the SoraOS greeter wallpaper for the
   installed Plasma Login Manager.
-- `sora-agent` is updated to 0.4.5, which adds the SoraDesk bridge step to both
+- `sora-agent` is updated to 0.4.6, which adds the SoraDesk bridge step to both
   setup paths, with `sora-desk` and `sora-desk-bridge` at 0.3.0. The M2b section
   records the original 0.4.1/0.2.6 integration.
 
