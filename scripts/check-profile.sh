@@ -370,10 +370,10 @@ if grep -q 'soraos-installer.desktop' iso/airootfs/usr/local/bin/soraos-airootfs
 else
     bad "live setup does not install the installer launcher on the desktop"
 fi
-if [[ "$(stat -c %a packages/soraos-release/files/etc/sudoers.d/05-soraos 2>/dev/null)" == "440" ]]; then
-    note "installed wheel sudoers entry is 0440"
+if grep -Fq 'install -Dm440 "$startdir/files/etc/sudoers.d/05-soraos"' packages/soraos-release/PKGBUILD; then
+    note "sudoers drop-in is installed with mode 0440"
 else
-    bad "packages/soraos-release/files/etc/sudoers.d/05-soraos must be mode 0440"
+    bad "soraos-release PKGBUILD must install the sudoers drop-in with mode 0440"
 fi
 
 if grep -q "'calamares'" packages/soraos-installer/PKGBUILD; then
@@ -551,6 +551,17 @@ if grep -q "^PKGEXT='.pkg.tar.zst'" packaging/makepkg.conf 2>/dev/null; then
     note "pinned PKGEXT is .pkg.tar.zst"
 else
     bad "packaging/makepkg.conf must pin PKGEXT to .pkg.tar.zst"
+fi
+if grep -q '^DLAGENTS=' packaging/makepkg.conf \
+    && grep -q 'https::' packaging/makepkg.conf; then
+    note "makepkg config declares the https download agent"
+else
+    bad "packaging/makepkg.conf must define DLAGENTS with https support"
+fi
+if grep -q '^VCSCLIENTS=' packaging/makepkg.conf; then
+    note "makepkg config declares VCS clients"
+else
+    bad "packaging/makepkg.conf must define VCSCLIENTS"
 fi
 if grep -q 'makechrootpkg' scripts/build-repo.sh \
     && grep -q 'SORAOS_BUILD_ENGINE' scripts/build-repo.sh \
