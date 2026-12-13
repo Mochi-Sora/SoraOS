@@ -164,6 +164,10 @@ install_chroot_deps() {
 
 install_chroot_packages() {
     local package name staged
+    local -a overwrite=(
+        --overwrite '/etc/locale.conf'
+        --overwrite '/etc/vconsole.conf'
+    )
     for package in "$@"; do
         name="${package##*/}"
         # arch-nspawn bind-mounts the host pacman cache over
@@ -171,7 +175,14 @@ install_chroot_packages() {
         # under /root instead, which is not masked.
         staged="/root/.soraos-pkg/$name"
         install -Dm644 "$package" "$CHROOT_DIR/root$staged"
-        arch-nspawn "$CHROOT_DIR/root" pacman -U --noconfirm --asdeps "$staged"
+        local -a package_overwrite=("${overwrite[@]}")
+        if [[ "$name" == soraos-installer-* ]]; then
+            # soraos-installer intentionally replaces Calamares' default
+            # settings and module configuration.
+            package_overwrite+=(--overwrite '/etc/calamares/*')
+        fi
+        arch-nspawn "$CHROOT_DIR/root" pacman -U --noconfirm --asdeps \
+            "${package_overwrite[@]}" "$staged"
         rm -f "$CHROOT_DIR/root$staged"
     done
     rmdir "$CHROOT_DIR/root/root/.soraos-pkg" 2>/dev/null || true

@@ -576,6 +576,13 @@ if grep -q 'install_chroot_packages' scripts/build-repo.sh \
 else
     bad "build-repo.sh must stage chroot packages outside /var/cache/pacman/pkg"
 fi
+if grep -q '/etc/locale.conf' scripts/build-repo.sh \
+    && grep -q '/etc/vconsole.conf' scripts/build-repo.sh \
+    && grep -q '/etc/calamares/\*' scripts/build-repo.sh; then
+    note "chroot package installs override the base locale and Calamares configs"
+else
+    bad "build-repo.sh must allow soraos-release and soraos-installer to replace their base configs"
+fi
 nodeps_scope="$(sed -n '/^NODEPS_PACKAGES=(/,/^)/p' scripts/build-repo.sh)"
 if [[ "$nodeps_scope" == *soraos-desktop-meta* && "$nodeps_scope" != *sora-desk* ]]; then
     note "chroot --nodeps is limited to the metapackage"
