@@ -163,16 +163,18 @@ install_chroot_deps() {
 }
 
 install_chroot_packages() {
-    local package name
+    local package name staged
     for package in "$@"; do
         name="${package##*/}"
-        # arch-nspawn runs pacman inside the chroot, where host paths such as
-        # repo/.staging do not exist. Stage the package in the chroot cache and
-        # install it by its in-chroot path.
-        install -Dm644 "$package" "$CHROOT_DIR/root/var/cache/pacman/pkg/$name"
-        arch-nspawn "$CHROOT_DIR/root" pacman -U --noconfirm --asdeps \
-            "/var/cache/pacman/pkg/$name"
+        # arch-nspawn bind-mounts the host pacman cache over
+        # /var/cache/pacman/pkg, so a package copied there is hidden. Stage it
+        # under /root instead, which is not masked.
+        staged="/root/.soraos-pkg/$name"
+        install -Dm644 "$package" "$CHROOT_DIR/root$staged"
+        arch-nspawn "$CHROOT_DIR/root" pacman -U --noconfirm --asdeps "$staged"
+        rm -f "$CHROOT_DIR/root$staged"
     done
+    rmdir "$CHROOT_DIR/root/root/.soraos-pkg" 2>/dev/null || true
 }
 
 collect_built() {

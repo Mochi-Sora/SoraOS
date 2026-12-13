@@ -571,10 +571,10 @@ else
     bad "build-repo.sh must build in a devtools chroot using packaging/makepkg.conf"
 fi
 if grep -q 'install_chroot_packages' scripts/build-repo.sh \
-    && grep -q '/var/cache/pacman/pkg' scripts/build-repo.sh; then
-    note "chroot packages are installed through the chroot package cache"
+    && grep -q '/root/.soraos-pkg' scripts/build-repo.sh; then
+    note "chroot packages are staged outside the bind-mounted package cache"
 else
-    bad "build-repo.sh must not pass host paths to arch-nspawn pacman -U"
+    bad "build-repo.sh must stage chroot packages outside /var/cache/pacman/pkg"
 fi
 nodeps_scope="$(sed -n '/^NODEPS_PACKAGES=(/,/^)/p' scripts/build-repo.sh)"
 if [[ "$nodeps_scope" == *soraos-desktop-meta* && "$nodeps_scope" != *sora-desk* ]]; then
