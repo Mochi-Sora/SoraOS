@@ -121,6 +121,11 @@ prepare_chroot() {
         mkarchroot -M "$MAKEPKG_CONF" "$CHROOT_DIR/root" base-devel
     fi
 
+    # A previous run may have left soraos-release's [soraos] include in the
+    # chroot config. arch-nspawn parses that file on the host, where the chroot
+    # mirrorlist does not exist, so strip it before the first arch-nspawn call.
+    sanitize_chroot_pacman_conf
+
     # Re-apply the pinned configuration, so edits to packaging/makepkg.conf take
     # effect without recreating the chroot.
     install -Dm644 "$MAKEPKG_CONF" "$CHROOT_DIR/root/etc/makepkg.conf"
@@ -184,8 +189,24 @@ install_chroot_packages() {
         arch-nspawn "$CHROOT_DIR/root" pacman -U --noconfirm --asdeps \
             "${package_overwrite[@]}" "$staged"
         rm -f "$CHROOT_DIR/root$staged"
+        sanitize_chroot_pacman_conf
     done
     rmdir "$CHROOT_DIR/root/root/.soraos-pkg" 2>/dev/null || true
+}
+
+sanitize_chroot_pacman_conf() {
+    local conf
+    for conf in "$CHROOT_DIR/root/etc/pacman.conf" "$CHROOT_DIR/build/etc/pacman.conf"; do
+        [[ -f "$conf" ]] || continue
+        # soraos-release appends an absolute Include that arch-nspawn parses on
+        # the host, where the chroot mirrorlist does not exist. The build
+        # chroot does not need the [soraos] repo; the live/installed systems
+        # still get it from the package's post-install hook.
+        sed -i '/^\[soraos\]$/,/^Include = \/etc\/pacman\.d\/soraos-mirrorlist$/d' "$conf"
+        if grep -q '^\[soraos\]' "$conf"; then
+            die "could not remove the chroot-only [soraos] repo from $conf"
+        fi
+    done
 }
 
 collect_built() {

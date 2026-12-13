@@ -576,6 +576,11 @@ if grep -q 'install_chroot_packages' scripts/build-repo.sh \
 else
     bad "build-repo.sh must stage chroot packages outside /var/cache/pacman/pkg"
 fi
+if grep -q 'sanitize_chroot_pacman_conf' scripts/build-repo.sh; then
+    note "build chroot pacman config is kept parseable by arch-nspawn"
+else
+    bad "build-repo.sh must remove the chroot-only [soraos] include after installs"
+fi
 if grep -q '/etc/locale.conf' scripts/build-repo.sh \
     && grep -q '/etc/vconsole.conf' scripts/build-repo.sh \
     && grep -q '/etc/calamares/\*' scripts/build-repo.sh; then
