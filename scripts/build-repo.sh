@@ -197,11 +197,11 @@ build_chroot() {
 build_host() {
     local name="$1"
     local pkgdir="$ROOT/packages/$name"
-    local -a args=(--noconfirm --force --cleanbuild --clean --config "$MAKEPKG_CONF")
-
-    if [[ " ${NODEPS_PACKAGES[*]} " == *" $name "* ]]; then
-        args+=(--nodeps)
-    fi
+    # Host builds are iteration-only, and local [soraos] packages are not
+    # installed on the host. Skip makepkg's dependency resolution so dependent
+    # packages can build in sequence; build() still fails clearly if an
+    # external toolchain is missing.
+    local -a args=(--noconfirm --force --cleanbuild --clean --nodeps --config "$MAKEPKG_CONF")
 
     log "building $name on the host (not publishable)"
     ( cd "$pkgdir" && PKGDEST="$STAGE_DIR" makepkg "${args[@]}" )

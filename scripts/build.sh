@@ -53,12 +53,18 @@ export SOURCE_DATE_EPOCH
 
 mkdir -p "$OUT" "$ROOT/.cache/pacman/pkg"
 
-# M2b: build, sign, and stage the local [soraos] repository. Set
-# SORAOS_SKIP_REPO=1 to reuse an existing repo during ISO-only iteration.
-if [[ "${SORAOS_SKIP_REPO:-0}" != "1" ]]; then
+# M2b: stage a signed [soraos] repository. Reuse an existing repository so a
+# chroot-built repo is not silently replaced by a host build during an ISO
+# build. Use SORAOS_REBUILD_REPO=1 to force a rebuild, or SORAOS_SKIP_REPO=1
+# to skip the repo step entirely.
+if [[ "${SORAOS_SKIP_REPO:-0}" == "1" ]]; then
+    :
+elif [[ -f "$REPO_DIR/soraos.db.tar.gz" && "${SORAOS_REBUILD_REPO:-0}" != "1" ]]; then
+    echo "Using existing $REPO_DIR (run make repo or sudo make repo-chroot to refresh)."
+else
     "$ROOT/scripts/build-repo.sh"
 fi
-[[ -d "$REPO_DIR" ]] || die "missing $REPO_DIR; run scripts/build-repo.sh"
+[[ -f "$REPO_DIR/soraos.db.tar.gz" ]] || die "missing $REPO_DIR/soraos.db.tar.gz; run make repo or sudo make repo-chroot"
 
 rm -rf "$STAGED_REPO"
 mkdir -p "$STAGED_REPO"

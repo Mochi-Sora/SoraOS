@@ -572,9 +572,15 @@ else
 fi
 nodeps_scope="$(sed -n '/^NODEPS_PACKAGES=(/,/^)/p' scripts/build-repo.sh)"
 if [[ "$nodeps_scope" == *soraos-desktop-meta* && "$nodeps_scope" != *sora-desk* ]]; then
-    note "--nodeps is limited to the metapackage"
+    note "chroot --nodeps is limited to the metapackage"
 else
     bad "NODEPS_PACKAGES must list only soraos-desktop-meta"
+fi
+if grep -q 'SORAOS_REBUILD_REPO' scripts/build.sh \
+    && grep -q 'soraos.db.tar.gz' scripts/build.sh; then
+    note "ISO builds reuse an existing signed repository"
+else
+    bad "build.sh must reuse an existing repo unless SORAOS_REBUILD_REPO=1"
 fi
 if grep -q 'archive_superseded' scripts/build-repo.sh && grep -q 'repo/archive' scripts/build-repo.sh; then
     note "superseded packages are archived for downgrades"
