@@ -162,6 +162,19 @@ install_chroot_deps() {
     arch-nspawn "$CHROOT_DIR/root" pacman -S --needed --noconfirm --asdeps "${unique[@]}"
 }
 
+install_chroot_packages() {
+    local package name
+    for package in "$@"; do
+        name="${package##*/}"
+        # arch-nspawn runs pacman inside the chroot, where host paths such as
+        # repo/.staging do not exist. Stage the package in the chroot cache and
+        # install it by its in-chroot path.
+        install -Dm644 "$package" "$CHROOT_DIR/root/var/cache/pacman/pkg/$name"
+        arch-nspawn "$CHROOT_DIR/root" pacman -U --noconfirm --asdeps \
+            "/var/cache/pacman/pkg/$name"
+    done
+}
+
 collect_built() {
     local pkgdir="$1"
     local -a produced=()
@@ -191,7 +204,7 @@ build_chroot() {
 
     collect_built "$pkgdir"
     # Install the package into the root chroot so dependent packages resolve it.
-    arch-nspawn "$CHROOT_DIR/root" pacman -U --noconfirm --asdeps "${BUILT[@]}"
+    install_chroot_packages "${BUILT[@]}"
 }
 
 build_host() {
@@ -267,6 +280,11 @@ done
 
 resolve_engine
 log "build engine: $ENGINE"
+
+stage_root="$(dirname "$STAGE_DIR")"
+if [[ -e "$stage_root" && ! -O "$stage_root" && "$EUID" -ne 0 ]]; then
+    die "$stage_root is not owned by you; run sudo make repo-chroot, or remove it with sudo"
+fi
 
 if [[ "$ENGINE" == chroot ]]; then
     prepare_chroot
