@@ -157,7 +157,7 @@ Run these inside the live desktop unless noted otherwise.
 
 ### SoraAgent and the bridge
 
-- [ ] `sora --version` prints `sora-agent 0.5.3`.
+- [ ] `sora --version` prints `sora-agent 0.5.4`.
 - [ ] `python -c "import sys; print(sys.version_info >= (3, 11))"` prints `True`.
 - [ ] `sora --help` starts without an import error.
 - [ ] `sora-memory --help` and `sora-gateway --help` start without an import error.
