@@ -76,7 +76,7 @@ command -v qemu-system-x86_64 >/dev/null 2>&1 || {
     exit 1
 }
 
-qemu=(qemu-system-x86_64 -machine q35 -m 4096 -smp 4 -no-reboot
+qemu=(qemu-system-x86_64 -machine q35 -m 4096 -smp 4
       -device virtio-vga -device qemu-xhci -device usb-tablet
       -nic "user,model=virtio-net-pci")
 if [[ -n "$SHARE" ]]; then
