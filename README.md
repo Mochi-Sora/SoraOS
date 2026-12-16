@@ -242,9 +242,20 @@ make repo                   # build, sign, and verify repo/x86_64 (host iteratio
 sudo make repo-chroot       # same, in a clean chroot (publishable)
 make iso                    # build out/soraos-YYYY.MM.DD-x86_64.iso
 make run                    # boot the newest ISO in UEFI QEMU
+make run-share              # same, sharing out/share with the guest
 make run-bios               # boot the newest ISO in BIOS QEMU
 make publish                # sync the signed repo to the website mirror
 ```
+
+`make run-share` exposes `out/share` to the live guest over virtio-9p (set
+`SHARE=/path` to choose another directory). Inside the guest:
+
+```bash
+sudo mkdir -p /mnt/host
+sudo mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host
+```
+
+Files written there appear in `out/share` on the host and vice versa.
 
 `make repo` builds on the host and is meant for fast iteration: the packages link against
 whatever is installed there. `make repo-chroot` builds every package inside a devtools chroot
@@ -346,7 +357,7 @@ SoraOS/
     ├── deps.sh                 # report build/test dependencies
     ├── gen-test-key.sh         # create the local TEST signing key
     ├── publish-mirror.sh       # stage the signed repository for the website
-    └── test-qemu.sh            # boot the newest ISO in QEMU
+    └── test-qemu.sh            # boot the newest ISO in QEMU (optionally with a shared folder)
 ```
 
 ## Design rules

@@ -111,6 +111,19 @@ qemu-system-x86_64 -machine q35 -m 4096 -smp 4 -enable-kvm -cpu host \
   -cdrom out/soraos-*.iso
 ```
 
+`make run-share` boots the ISO with a host directory exposed over virtio-9p so
+files can move between host and guest. The default host directory is
+`out/share`; override it with `SHARE=/path make run-share`, or combine sharing
+with BIOS via `scripts/test-qemu.sh --bios --share DIR`. Inside the guest:
+
+```bash
+sudo mkdir -p /mnt/host
+sudo mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host
+```
+
+The live image has no clipboard agent, so use the shared directory to move
+files in and out of the test session.
+
 ## Live-session checklist
 
 Run these inside the live desktop unless noted otherwise.

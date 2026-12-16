@@ -1,6 +1,7 @@
 SHELL := /usr/bin/env bash
+SHARE ?= $(CURDIR)/out/share
 
-.PHONY: all deps branding check repo repo-chroot publish iso run run-bios run-sb clean
+.PHONY: all deps branding check repo repo-chroot publish iso run run-share run-bios run-sb clean
 
 all: check iso
 
@@ -30,6 +31,10 @@ iso:
 
 run:
 	@./scripts/test-qemu.sh --uefi
+
+# Boot UEFI QEMU with a host directory shared over virtio-9p (mount tag hostshare).
+run-share:
+	@./scripts/test-qemu.sh --share "$(SHARE)"
 
 run-bios:
 	@./scripts/test-qemu.sh --bios
