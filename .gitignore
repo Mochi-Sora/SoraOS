@@ -21,6 +21,7 @@ packages/**/*.tar.bz2
 packages/**/*.tar.xz
 packages/**/*.zip
 packages/**/*.whl
+packages/**/*.log
 *.pkg.tar.zst
 *.pkg.tar.zst.sig
 

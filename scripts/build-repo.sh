@@ -291,7 +291,9 @@ commit_stage() {
 restore_ownership() {
     [[ -n "${SUDO_UID:-}" && -n "${SUDO_GID:-}" ]] || return 0
     local path
-    for path in "$REPO_DIR" "$STAGE_DIR" "$ARCHIVE_DIR" "$ROOT/repo/keys"; do
+    # STAGE_DIR itself is moved into place by commit_stage; chown its parent so
+    # the leftover repo/.staging directory does not block the next host build.
+    for path in "$REPO_DIR" "$(dirname "$STAGE_DIR")" "$ARCHIVE_DIR" "$ROOT/repo/keys"; do
         [[ -e "$path" ]] && chown -R "$SUDO_UID:$SUDO_GID" "$path"
     done
     return 0
