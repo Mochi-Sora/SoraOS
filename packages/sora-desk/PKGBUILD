@@ -14,7 +14,7 @@ makedepends=('gcc' 'make' 'nodejs' 'npm' 'pkgconf' 'rust')
 source=(
     "$pkgname-$pkgver.tar.gz::https://github.com/Mochi-Sora/SoraDesk/archive/refs/tags/v$pkgver.tar.gz"
 )
-sha256sums=('fc9bbd420d1dff4fb42bb3ebc80ae0374472dadaa66c7ef9a6f1f74f39573662')
+sha256sums=('e72318eda06cf7d2c28da70dfe82534df2495f4b396e05ffd39fb98cc157a833')
 install="$pkgname.install"
 
 build() {
