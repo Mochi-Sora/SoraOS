@@ -115,8 +115,8 @@
 
 ### What M2b adds
 
-> The package definitions now build `sora-agent` 0.5.4, `sora-desk` 0.3.0, and
-> `sora-desk-bridge` 0.3.0. The versions below are the original M2b integration
+> The package definitions now build `sora-agent` 0.5.4, `sora-desk` 0.3.1, and
+> `sora-desk-bridge` 0.3.1. The versions below are the original M2b integration
 > snapshot.
 
 - `sora-agent` 0.4.1, built from the upstream release source, with the OpenAI,
@@ -171,8 +171,8 @@
 - `sora-agent` is updated to 0.5.4, which requires Python 3.11 or newer and
   includes parallel delegation, the soft memory-recall policy, the memory
   retrieval improvements, and the one-line installer Python provisioning fixes,
-  with `sora-desk` and `sora-desk-bridge` at 0.3.0. The M2b section records the
-  original 0.4.1/0.2.6 integration.
+  with `sora-desk` and `sora-desk-bridge` now at 0.3.1 (0.3.0 in the validated M3
+  image). The M2b section records the original 0.4.1/0.2.6 integration.
 
 ### Known limitations in M3
 
@@ -185,7 +185,7 @@
 - **Package signing is not Secure Boot signing.** It authenticates `[soraos]`
   packages to pacman; it does not make the ISO boot under Secure Boot.
 - **SoraDesk and bridge update actions are not the SoraOS update path.**
-  The 0.3.0 client speaks Sora Protocol v2 only and exposes **Update SoraAgent**
+  The 0.3.1 client speaks Sora Protocol v2 only and exposes **Update SoraAgent**
   and remote framework updates;
   on SoraOS these packages are rebuilt and updated with `sudo pacman -Syu`.
   The packaged client is rebuilt from source for each package release.

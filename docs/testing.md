@@ -161,7 +161,7 @@ Run these inside the live desktop unless noted otherwise.
 - [ ] `python -c "import sys; print(sys.version_info >= (3, 11))"` prints `True`.
 - [ ] `sora --help` starts without an import error.
 - [ ] `sora-memory --help` and `sora-gateway --help` start without an import error.
-- [ ] `sora-desktop --version` prints `sora-desktop 0.3.0`.
+- [ ] `sora-desktop --version` prints `sora-desktop 0.3.1`.
 - [ ] `sora-desktop start` prints a `ws://127.0.0.1:18791` endpoint.
 - [ ] `sora-desktop status` reports `running` with a pid, log, and devices count.
 - [ ] `sora-desktop logs --tail 20 --no-follow` shows no traceback.
