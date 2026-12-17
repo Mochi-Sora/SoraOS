@@ -2,20 +2,31 @@
 # Install the SoraOS package set into a mounted Calamares target root.
 #
 # This is the package-based install path: it bootstraps the target with
-# pacstrap from the same repositories the live system uses, then applies the
-# package-owned SoraOS helpers inside the target. Calamares' own modules take
-# over afterwards for fstab, users, services, initramfs, and the bootloader.
+# pacstrap from the same repositories the live system uses, then applies
+# the package-owned SoraOS helpers inside the target. Calamares' own modules
+# take over afterwards for fstab, users, services, initramfs, and the bootloader.
+#
+# Arguments: ROOT [PROFILE] [FLATPAK_SELECTION]
 set -euo pipefail
 
 ROOT="${1:-}"
-PACKAGES=(
+PROFILE="${2:-plain-arch}"
+FLATPAK_SELECTION="${3:-}"
+
+case "$PROFILE" in
+    gaming|productivity|productivity-dev|productivity-creative|plain-arch) ;;
+    *) echo "error: unknown installation profile '$PROFILE'" >&2; exit 1 ;;
+esac
+
+die() { echo "error: $*" >&2; exit 1; }
+log() { printf '==> %s\n' "$*"; }
+
+BASE_PACKAGES=(
     # Base system and the LTS kernel
     base
     linux-lts
     linux-lts-headers
     linux-firmware
-    intel-ucode
-    amd-ucode
     mkinitcpio
     archlinux-keyring
     pacman-mirrorlist
@@ -73,14 +84,126 @@ PACKAGES=(
     soraos-desktop-meta
 )
 
-die() { echo "error: $*" >&2; exit 1; }
-log() { printf '==> %s\n' "$*"; }
+PRODUCTIVITY_PACKAGES=(
+    # Office
+    libreoffice-fresh
+    hunspell-en_us
+    hyphen-en
+    mythes-en
+
+    # Notes, email and everyday utilities
+    obsidian
+    thunderbird
+    keepassxc
+    syncthing
+    remmina
+    flameshot
+    qalculate-qt
+    ttf-jetbrains-mono
+
+    # Printing
+    cups
+    cups-pdf
+    print-manager
+)
+
+DEV_PACKAGES=(
+    base-devel
+    git
+    zed
+    openssh
+    ripgrep
+    fd
+    fzf
+    jq
+    neovim
+    docker
+    docker-compose
+    podman
+    distrobox
+    virt-manager
+    libvirt
+    qemu-desktop
+    tailscale
+    wireguard-tools
+    openvpn
+)
+
+CREATIVE_PACKAGES=(
+    gimp
+    inkscape
+    krita
+    kdenlive
+    obs-studio
+    audacity
+    ffmpeg
+    imagemagick
+)
+
+GAMING_PACKAGES=(
+    steam
+    lutris
+    wine
+    wine-mono
+    wine-gecko
+    winetricks
+    gamemode
+    mangohud
+    gamescope
+    goverlay
+    vkd3d
+    vulkan-tools
+    modrinth-app
+    discord
+
+    # 32-bit runtime for Steam/Wine. Needs the multilib repository.
+    lib32-gamemode
+    lib32-mangohud
+    lib32-mesa
+    lib32-vulkan-radeon
+    lib32-vulkan-intel
+    lib32-vulkan-mesa-layers
+    lib32-pipewire
+    lib32-libpulse
+    lib32-alsa-plugins
+)
+
+PROFILE_PACKAGES=()
+case "$PROFILE" in
+    gaming)
+        PROFILE_PACKAGES=("${GAMING_PACKAGES[@]}")
+        ;;
+    productivity)
+        PROFILE_PACKAGES=("${PRODUCTIVITY_PACKAGES[@]}")
+        ;;
+    productivity-dev)
+        PROFILE_PACKAGES=("${PRODUCTIVITY_PACKAGES[@]}" "${DEV_PACKAGES[@]}")
+        ;;
+    productivity-creative)
+        PROFILE_PACKAGES=("${PRODUCTIVITY_PACKAGES[@]}" "${CREATIVE_PACKAGES[@]}")
+        ;;
+    plain-arch)
+        ;;
+esac
 
 [[ "$(id -u)" -eq 0 ]] || die "the SoraOS installer must run as root"
 [[ -n "$ROOT" && "$ROOT" != "/" ]] || die "refusing target root '$ROOT'"
 mountpoint -q "$ROOT" || die "$ROOT is not a mount point"
 command -v pacstrap >/dev/null 2>&1 || die "pacstrap not found (install arch-install-scripts)"
 command -v pacman-key >/dev/null 2>&1 || die "pacman-key not found"
+
+log "Installation profile: $PROFILE"
+log "Detecting hardware for drivers and hardware support"
+mapfile -t HARDWARE_PACKAGES < <(/usr/lib/soraos/installer/detect-hardware "$PROFILE")
+if ((${#HARDWARE_PACKAGES[@]})); then
+    log "Hardware packages: ${HARDWARE_PACKAGES[*]}"
+fi
+
+# pacman rejects duplicate targets, and base/profile/hardware lists can overlap.
+mapfile -t PACKAGES < <(
+    printf '%s\n' "${BASE_PACKAGES[@]}" "${PROFILE_PACKAGES[@]}" "${HARDWARE_PACKAGES[@]}" \
+        | awk 'NF && !seen[$0]++'
+)
 
 log "Preparing the live and target pacman keyrings"
 pacman-key --init
@@ -94,10 +217,6 @@ pacman-key --gpgdir "$ROOT/etc/pacman.d/gnupg" --init
 pacman-key --gpgdir "$ROOT/etc/pacman.d/gnupg" --populate archlinux soraos
 
 log "Writing the target install configuration"
-# The target is intentionally empty at this point. The install config reads
-# the live system's mirrorlists, and the target's pacman-mirrorlist and
-# soraos-mirrorlist packages provide the real files during pacstrap. Copying
-# them first would make pacman report a file conflict.
 cat >"$ROOT/etc/pacman-install.conf" <<'EOF'
 [options]
 Architecture = auto
@@ -111,6 +230,15 @@ Include = /etc/pacman.d/mirrorlist
 
 [extra]
 Include = /etc/pacman.d/mirrorlist
+EOF
+if [[ "$PROFILE" == gaming ]]; then
+    cat >>"$ROOT/etc/pacman-install.conf" <<'EOF'
+
+[multilib]
+Include = /etc/pacman.d/mirrorlist
+EOF
+fi
+cat >>"$ROOT/etc/pacman-install.conf" <<'EOF'
 
 [soraos]
 SigLevel = Required DatabaseOptional
@@ -126,11 +254,113 @@ pacstrap -C "$ROOT/etc/pacman-install.conf" "$ROOT" "${PACKAGES[@]}" </dev/null
 
 rm -f "$ROOT/etc/pacman-install.conf"
 
+if [[ "$PROFILE" == gaming ]]; then
+    log "Enabling the multilib repository in the target"
+    if grep -q '^#\[multilib\]$' "$ROOT/etc/pacman.conf"; then
+        sed -i '/^#\[multilib\]$/,/^#Include = \/etc\/pacman\.d\/mirrorlist$/ s/^#//' "$ROOT/etc/pacman.conf"
+    elif ! grep -q '^\[multilib\]$' "$ROOT/etc/pacman.conf"; then
+        printf '\n[multilib]\nInclude = /etc/pacman.d/mirrorlist\n' >> "$ROOT/etc/pacman.conf"
+    fi
+fi
+
 log "Applying the SoraOS release and repository helpers in the target"
 chroot "$ROOT" /usr/lib/soraos/write-release
 chroot "$ROOT" /usr/lib/soraos/add-repo
 chroot "$ROOT" pacman-key --populate archlinux soraos
 chroot "$ROOT" ldconfig
 chroot "$ROOT" systemctl set-default graphical.target
+
+apply_overlay() {
+    local name="$1"
+    local src="/usr/lib/soraos/installer/profiles/$name/rootfs"
+    [[ -d "$src" ]] || return 0
+    log "Applying $name profile configuration"
+    cp -a "$src/." "$ROOT/"
+}
+
+case "$PROFILE" in
+    productivity|productivity-dev|productivity-creative)
+        apply_overlay productivity
+        apply_overlay "$PROFILE"
+        ;;
+    gaming)
+        apply_overlay gaming
+        ;;
+esac
+
+mkdir -p "$ROOT/etc/soraos"
+printf '%s\n' "$PROFILE" > "$ROOT/etc/soraos/install-profile"
+chmod 0644 "$ROOT/etc/soraos/install-profile"
+
+log "Configuring Flathub in the target"
+if command -v flatpak >/dev/null 2>&1 && [[ -f /usr/share/flatpak/remotes.d/flathub.flatpakrepo ]]; then
+    mkdir -p "$ROOT/var/lib/flatpak"
+    FLATPAK_SYSTEM_DIR="$ROOT/var/lib/flatpak" flatpak remote-add --if-not-exists --system \
+        flathub /usr/share/flatpak/remotes.d/flathub.flatpakrepo \
+        || echo "warning: could not add the Flathub remote to the target" >&2
+else
+    echo "warning: flatpak not available in the live environment; skipping Flathub setup" >&2
+fi
+
+install_flatpak_selection() {
+    local selection="$1"
+    [[ -n "$selection" ]] || return 0
+    local catalog="/usr/lib/soraos/installer/flatpak-catalog.tsv"
+    local -a ids=()
+    IFS=',' read -r -a ids <<<"$selection"
+    local id line category app allowed
+    for id in "${ids[@]}"; do
+        [[ -n "$id" ]] || continue
+        line="$(awk -F'\t' -v id="$id" '$1 == id { print; exit }' "$catalog")"
+        if [[ -z "$line" ]]; then
+            echo "warning: unknown optional Flatpak id '$id'" >&2
+            continue
+        fi
+        category="$(cut -f2 <<<"$line")"
+        app="$(cut -f3 <<<"$line")"
+        allowed=0
+        case "$PROFILE" in
+            gaming) [[ "$category" == gaming ]] && allowed=1 ;;
+            productivity) [[ "$category" == productivity ]] && allowed=1 ;;
+            productivity-dev) [[ "$category" == productivity || "$category" == dev ]] && allowed=1 ;;
+            productivity-creative) [[ "$category" == productivity || "$category" == creative ]] && allowed=1 ;;
+            plain-arch) allowed=0 ;;
+        esac
+        if (( ! allowed )); then
+            log "Skipping optional app '$id' (not offered for profile $PROFILE)"
+            continue
+        fi
+        log "Installing Flatpak $app"
+        if ! FLATPAK_SYSTEM_DIR="$ROOT/var/lib/flatpak" flatpak install --system \
+            --noninteractive -y flathub "$app"; then
+            echo "warning: failed to install $app; install it later with: flatpak install flathub $app" >&2
+            printf '%s\n' "$app" >> "$ROOT/etc/soraos/flatpak-pending"
+        fi
+    done
+}
+if command -v flatpak >/dev/null 2>&1; then
+    install_flatpak_selection "$FLATPAK_SELECTION"
+fi
+
+enable_if_present() {
+    local unit="$1"
+    if [[ -f "$ROOT/usr/lib/systemd/system/$unit" || -f "$ROOT/etc/systemd/system/$unit" ]]; then
+        chroot "$ROOT" systemctl enable "$unit" >/dev/null 2>&1 || true
+    fi
+}
+log "Enabling hardware and profile services"
+for unit in \
+    fwupd-refresh.timer \
+    thermald.service \
+    qemu-guest-agent.service \
+    nvidia-suspend.service \
+    nvidia-hibernate.service \
+    nvidia-resume.service \
+    cups.service \
+    docker.socket \
+    libvirtd.service \
+    lactd.service; do
+    enable_if_present "$unit"
+done
 
 log "SoraOS package installation complete"

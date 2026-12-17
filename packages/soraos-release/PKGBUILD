@@ -1,6 +1,6 @@
 pkgname=soraos-release
 pkgver=0.2.0
-pkgrel=1
+pkgrel=2
 pkgdesc='SoraOS release identity, defaults, and pacman repository wiring'
 arch=('any')
 url='https://github.com/Mochi-Sora/SoraOS'
@@ -19,4 +19,6 @@ package() {
     install -Dm644 "$startdir/files/etc/locale.conf" "$pkgdir/etc/locale.conf"
     install -Dm644 "$startdir/files/etc/vconsole.conf" "$pkgdir/etc/vconsole.conf"
     install -Dm440 "$startdir/files/etc/sudoers.d/05-soraos" "$pkgdir/etc/sudoers.d/05-soraos"
+    install -Dm644 "$startdir/files/usr/share/licenses/soraos-release/LICENSE" \
+        "$pkgdir/usr/share/licenses/soraos-release/LICENSE"
 }

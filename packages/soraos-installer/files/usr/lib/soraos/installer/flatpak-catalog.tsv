@@ -1,0 +1,11 @@
+# Flatpak selection id	category	Flathub application id
+gaming-heroic	gaming	com.heroicgameslauncher.hgl
+gaming-protonup	gaming	net.davidotek.pupgui2
+gaming-bottles	gaming	com.usebottles.bottles
+productivity-onlyoffice	productivity	org.onlyoffice.desktopeditors
+productivity-zotero	productivity	org.zotero.Zotero
+productivity-slack	productivity	com.slack.Slack
+productivity-zoom	productivity	us.zoom.Zoom
+dev-postman	dev	com.getpostman.Postman
+dev-dbeaver	dev	io.dbeaver.DBeaverCommunity
+creative-blender	creative	org.blender.Blender

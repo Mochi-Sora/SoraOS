@@ -1,0 +1,11 @@
+{
+  "autosave": "on_focus",
+  "format_on_save": "on",
+  "telemetry": {
+    "diagnostics": false,
+    "metrics": false
+  },
+  "buffer_font_family": "JetBrains Mono",
+  "buffer_font_size": 14,
+  "ui_font_size": 16
+}

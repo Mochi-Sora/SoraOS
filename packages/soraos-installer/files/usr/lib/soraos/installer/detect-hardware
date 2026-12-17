@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+# Detect the hardware in the live environment and print the packages that give
+# the installed target the right drivers and hardware support. Called by the
+# installer pacstrap job for every installation profile.
+set -euo pipefail
+
+PROFILE="${1:-plain-arch}"
+
+declare -a packages=()
+declare -A seen=()
+add() {
+    local p
+    for p in "$@"; do
+        [[ -n "$p" ]] || continue
+        [[ -n "${seen[$p]:-}" ]] && continue
+        seen["$p"]=1
+        packages+=("$p")
+    done
+}
+
+# CPU: matching microcode, Intel thermal daemon, and monitoring tools.
+cpu_vendor=""
+if [[ -r /proc/cpuinfo ]]; then
+    cpu_vendor="$(awk -F: '/^vendor_id/ { gsub(/[ \t]/, "", $2); print $2; exit }' /proc/cpuinfo)"
+fi
+case "$cpu_vendor" in
+    GenuineIntel) add intel-ucode thermald ;;
+    AuthenticAMD) add amd-ucode ;;
+esac
+
+add cpupower lm_sensors alsa-ucm-conf fwupd pciutils usbutils smartmontools ethtool
+
+if compgen -G '/sys/class/nvme/nvme*' >/dev/null; then
+    add nvme-cli
+fi
+if compgen -G '/sys/class/video4linux/video*' >/dev/null; then
+    add v4l-utils
+fi
+
+# GPUs: display class 0x03xxxx on the PCI bus.
+nvidia=0
+amd=0
+intel=0
+for dev in /sys/bus/pci/devices/*; do
+    [[ -r "$dev/class" && -r "$dev/vendor" ]] || continue
+    class="$(cat "$dev/class")"
+    vendor="$(cat "$dev/vendor")"
+    [[ "$class" == 0x03* ]] || continue
+    case "$vendor" in
+        0x10de) nvidia=1 ;;
+        0x1002) amd=1 ;;
+        0x8086) intel=1 ;;
+    esac
+done
+
+if (( nvidia )); then
+    add nvidia-open-lts nvidia-utils nvidia-settings nvidia-prime
+    if [[ "$PROFILE" == gaming ]]; then
+        add lib32-nvidia-utils
+    fi
+fi
+if (( amd )); then
+    if [[ "$PROFILE" == gaming ]]; then
+        add lact
+    fi
+fi
+if (( intel )); then
+    add intel-gpu-tools
+fi
+
+# Virtual machines: install the guest agent where it is useful.
+if command -v systemd-detect-virt >/dev/null 2>&1; then
+    virt="$(systemd-detect-virt --vm 2>/dev/null || true)"
+    case "$virt" in
+        kvm|qemu) add qemu-guest-agent ;;
+    esac
+fi
+
+if ((${#packages[@]})); then
+    printf '%s\n' "${packages[@]}"
+fi

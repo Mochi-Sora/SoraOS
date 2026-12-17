@@ -314,16 +314,31 @@ for path in \
     packages/soraos-installer/files/etc/calamares/modules/services-systemd.conf \
     packages/soraos-installer/files/etc/calamares/modules/initcpio.conf \
     packages/soraos-installer/files/etc/calamares/modules/pacstrap.conf \
+    packages/soraos-installer/files/etc/calamares/modules/soraos-notes.conf \
+    packages/soraos-installer/files/etc/calamares/modules/profile.conf \
+    packages/soraos-installer/files/etc/calamares/modules/flatpaks.conf \
+    packages/soraos-installer/files/etc/calamares/modules/profile-post.conf \
     packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
+    packages/soraos-installer/files/usr/lib/soraos/installer/detect-hardware \
+    packages/soraos-installer/files/usr/lib/soraos/installer/profile-post \
+    packages/soraos-installer/files/usr/lib/soraos/installer/flatpak-catalog.tsv \
+    packages/soraos-installer/files/usr/lib/soraos/installer/profiles/gaming/rootfs/etc/sysctl.d/99-soraos-gaming.conf \
+    packages/soraos-installer/files/usr/lib/soraos/installer/profiles/gaming/rootfs/etc/MangoHud.conf \
+    packages/soraos-installer/files/usr/lib/soraos/installer/profiles/gaming/rootfs/etc/gamemode.ini \
+    packages/soraos-installer/files/usr/lib/soraos/installer/profiles/gaming/rootfs/etc/systemd/zram-generator.conf \
+    packages/soraos-installer/files/usr/lib/soraos/installer/profiles/productivity/rootfs/etc/skel/Documents/Notes/Welcome.md \
+    packages/soraos-installer/files/usr/lib/soraos/installer/profiles/productivity-dev/rootfs/etc/skel/.config/zed/settings.json \
     packages/soraos-installer/files/usr/bin/soraos-installer \
     packages/soraos-installer/files/usr/share/applications/soraos-installer.desktop \
     packages/soraos-installer/files/usr/share/calamares/branding/soraos/branding.desc \
     packages/soraos-installer/files/usr/share/calamares/branding/soraos/stylesheet.qss \
     packages/soraos-installer/files/usr/share/calamares/branding/soraos/show.qml \
+    packages/soraos-installer/files/usr/share/calamares/branding/soraos/soraos-notes.qml \
     packages/soraos-installer/files/usr/share/calamares/branding/soraos/logo.png \
     packages/soraos-installer/files/usr/share/calamares/branding/soraos/welcome.png \
     packages/soraos-installer/files/usr/share/calamares/branding/soraos/background.png \
-    packages/soraos-release/files/etc/sudoers.d/05-soraos; do
+    packages/soraos-release/files/etc/sudoers.d/05-soraos \
+    packages/soraos-release/files/usr/share/licenses/soraos-release/LICENSE; do
     if [[ -e "$path" ]]; then
         note "$path"
     else
@@ -331,6 +346,8 @@ for path in \
     fi
 done
 if [[ -x packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
+    && -x packages/soraos-installer/files/usr/lib/soraos/installer/detect-hardware \
+    && -x packages/soraos-installer/files/usr/lib/soraos/installer/profile-post \
     && -x packages/soraos-installer/files/usr/bin/soraos-installer ]]; then
     note "installer scripts are executable"
 else
@@ -387,6 +404,80 @@ if grep -q 'INSTALL_CONFIG=ON' packages/calamares/PKGBUILD \
     note "Calamares is built with its default configs and Python modules"
 else
     bad "Calamares PKGBUILD must install default configs and depend on python"
+fi
+if grep -qE '^[[:space:]]+packagechooser$' packages/calamares/PKGBUILD; then
+    bad "Calamares PKGBUILD still skips the packagechooser module"
+else
+    note "Calamares builds the packagechooser view module"
+fi
+
+settings="packages/soraos-installer/files/etc/calamares/settings.conf"
+if grep -q 'notesqml@soraos-notes' "$settings" \
+    && grep -q 'packagechooser@profile' "$settings" \
+    && grep -q 'packagechooser@flatpaks' "$settings" \
+    && grep -q 'shellprocess@profile-post' "$settings"; then
+    note "Calamares sequence includes notes, profile, optional apps, and profile-post"
+else
+    bad "Calamares settings.conf is missing the notes/profile/optional-app steps"
+fi
+if grep -q 'AGPL-3.0-only' packages/soraos-installer/files/usr/share/calamares/branding/soraos/soraos-notes.qml \
+    && grep -q 'discord.gg/s8W6JfBSMH' packages/soraos-installer/files/usr/share/calamares/branding/soraos/soraos-notes.qml \
+    && grep -q 'x.com/mochi_sora' packages/soraos-installer/files/usr/share/calamares/branding/soraos/soraos-notes.qml \
+    && grep -q 'reddit.com/user/Mochi-Sora' packages/soraos-installer/files/usr/share/calamares/branding/soraos/soraos-notes.qml; then
+    note "installer notes page carries the license and contact links"
+else
+    bad "installer notes page is missing license or contact links"
+fi
+profile_conf="packages/soraos-installer/files/etc/calamares/modules/profile.conf"
+if grep -q '^mode: required$' "$profile_conf" && grep -q '^method: legacy$' "$profile_conf"; then
+    for profile in gaming productivity productivity-dev productivity-creative plain-arch; do
+        if grep -q "id: $profile$" "$profile_conf"; then
+            note "installer profile $profile is present"
+        else
+            bad "installer profile $profile is missing from profile.conf"
+        fi
+    done
+else
+    bad "profile.conf must be a required single-selection legacy packagechooser"
+fi
+flatpaks_conf="packages/soraos-installer/files/etc/calamares/modules/flatpaks.conf"
+catalog="packages/soraos-installer/files/usr/lib/soraos/installer/flatpak-catalog.tsv"
+flatpaks_ok=1
+while IFS=$'\t' read -r id category app; do
+    [[ -n "$id" && "$id" != \#* ]] || continue
+    if ! grep -q "id: $id$" "$flatpaks_conf"; then
+        bad "optional Flatpak id $id is missing from flatpaks.conf"
+        flatpaks_ok=0
+    fi
+done < "$catalog"
+if ((flatpaks_ok)); then
+    note "optional Flatpak catalog and page are in sync"
+fi
+if grep -q '/usr/lib/soraos/installer/detect-hardware' packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
+    && grep -q 'FLATPAK_SYSTEM_DIR' packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
+    && grep -q 'install-profile' packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
+    && grep -q '\[multilib\]' packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap; then
+    note "installer pacstrap handles hardware, profiles, multilib, and Flathub"
+else
+    bad "installer pacstrap is missing hardware/profile/multilib/Flatpak handling"
+fi
+if grep -q 'nvidia-open-lts' packages/soraos-installer/files/usr/lib/soraos/installer/detect-hardware \
+    && grep -q 'intel-ucode' packages/soraos-installer/files/usr/lib/soraos/installer/detect-hardware \
+    && grep -q 'amd-ucode' packages/soraos-installer/files/usr/lib/soraos/installer/detect-hardware \
+    && grep -q 'fwupd' packages/soraos-installer/files/usr/lib/soraos/installer/detect-hardware; then
+    note "installer hardware detection covers GPU, CPU, microcode, and firmware tools"
+else
+    bad "installer hardware detection is missing GPU/CPU/firmware packages"
+fi
+if cmp -s LICENSE packages/soraos-release/files/usr/share/licenses/soraos-release/LICENSE; then
+    note "soraos-release ships the current SoraOS license"
+else
+    bad "packages/soraos-release/files/usr/share/licenses/soraos-release/LICENSE is stale"
+fi
+if grep -qF 'install -Dm644 "$startdir/files/usr/share/licenses/soraos-release/LICENSE"' packages/soraos-release/PKGBUILD; then
+    note "soraos-release PKGBUILD installs the license file"
+else
+    bad "soraos-release PKGBUILD must install the license file"
 fi
 
 echo "== live image =="

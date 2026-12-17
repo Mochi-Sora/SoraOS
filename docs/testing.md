@@ -114,7 +114,11 @@ qemu-system-x86_64 -machine q35 -m 4096 -smp 4 -enable-kvm -cpu host \
 `make run-share` boots the ISO with a host directory exposed over virtio-9p so
 files can move between host and guest. The default host directory is
 `out/share`; override it with `SHARE=/path make run-share`, or combine sharing
-with BIOS via `scripts/test-qemu.sh --bios --share DIR`. Inside the guest:
+with BIOS via `scripts/test-qemu.sh --bios --share DIR`.
+
+`make run-install` creates `out/install-test.qcow2` (32 GiB, if missing) and
+boots the ISO with it attached as a virtio disk for exercising the installer.
+Override `DISK=/path` to use another image or block device. Inside the guest:
 
 ```bash
 sudo mkdir -p /mnt/host
@@ -253,9 +257,9 @@ Without any audio hardware the speech units are expected to fail.
 
 ## Installer checks (M3)
 
-Use a disposable disk. The install job downloads the Arch base and desktop from
-the network; the live medium only carries the signed `[soraos]` repository as a
-fallback.
+Use a disposable disk (`make run-install`). The install job downloads the Arch
+base and desktop from the network; the live medium only carries the signed
+`[soraos]` repository as a fallback.
 
 ### Launch and branding
 
@@ -267,6 +271,20 @@ fallback.
       install cannot continue offline.
 - [ ] The default Calamares menu entry is hidden; only **Install SoraOS** is
       visible in the launcher.
+
+### License, profile, and optional apps pages
+
+- [ ] **License & Notes** is the first page and shows the AGPL-3.0-only note
+      with working Discord, GitHub, X, and Reddit links.
+- [ ] The local license link opens `/usr/share/licenses/soraos-release/LICENSE`
+      (or the GitHub license fallback).
+- [ ] The **Installation Profile** page offers exactly: Gaming, Productivity,
+      Productivity — Dev, Productivity — Creative, and Plain old Arch; Next is
+      disabled until one is chosen.
+- [ ] The **Optional Apps** page lists the Flatpak choices and allows leaving
+      everything unselected (Ctrl-click selects more than one).
+- [ ] The Summary page shows the disk layout and user; after installation,
+      `/etc/soraos/install-profile` records the chosen profile.
 
 ### Partitioning and users
 
@@ -281,11 +299,51 @@ fallback.
 
 ### Package-based install
 
-- [ ] The summary page shows the selected disk layout and user.
+- [ ] The summary page shows the selected disk layout, user, and profile.
 - [ ] Installation reaches the pacstrap step and downloads Arch packages. The
       `[soraos]` packages resolve from the local medium or the HTTPS mirror.
 - [ ] The slideshow shows SoraOS text and the SoraOS mark.
 - [ ] The install completes without a package or keyring error.
+- [ ] The journal/log shows the `Installation profile:` and `Hardware packages:`
+      lines from the pacstrap job, and the profile configuration overlays applied.
+
+### Profile and hardware checks
+
+- [ ] **Every profile**: `/etc/soraos/install-profile` contains the chosen id.
+- [ ] **Every profile**: hardware detection selected the matching microcode
+      (`intel-ucode` on Intel, `amd-ucode` on AMD — never both), and installed
+      `fwupd`, `lm_sensors`, `alsa-ucm-conf`, `pciutils`, `usbutils`,
+      `smartmontools`, `cpupower`.
+- [ ] **NVIDIA hardware**: `nvidia-open-lts`, `nvidia-utils`, `nvidia-settings`,
+      and `nvidia-prime` are installed; a Gaming install also has
+      `lib32-nvidia-utils`. Intel/AMD systems get the matching Vulkan/VA-API and
+      `intel-gpu-tools` (Intel) packages.
+- [ ] **Gaming**: `steam`, `lutris`, `wine`, `wine-mono`, `wine-gecko`,
+      `winetricks`, `gamemode`, `mangohud`, `gamescope`, `goverlay`, `vkd3d`,
+      `vulkan-tools`, `modrinth-app`, `discord`, and the lib32 stack are installed.
+- [ ] **Gaming**: `/etc/pacman.conf` has an active `[multilib]` section and
+      `/etc/sysctl.d/99-soraos-gaming.conf`, `/etc/MangoHud.conf`,
+      `/etc/gamemode.ini`, and `/etc/systemd/zram-generator.conf` exist.
+- [ ] **Productivity**: `libreoffice-fresh`, `hunspell-en_us`, `hyphen-en`,
+      `mythes-en`, `obsidian`, `thunderbird`, `keepassxc`, `syncthing`,
+      `remmina`, `flameshot`, `qalculate-qt`, `ttf-jetbrains-mono`, `cups`,
+      `cups-pdf`, and `print-manager` are installed; `cups.service` is enabled;
+      `~/Documents/Notes/Welcome.md` exists; Zed is **not** installed.
+- [ ] **Productivity — Dev**: Productivity plus `base-devel`, `git`, `zed`,
+      `openssh`, `ripgrep`, `fd`, `fzf`, `jq`, `neovim`, `docker`,
+      `docker-compose`, `podman`, `distrobox`, `virt-manager`, `libvirt`,
+      `qemu-desktop`, `tailscale`, `wireguard-tools`, and `openvpn`.
+      `~/.config/zed/settings.json` exists; the user is in `docker` and `libvirt`;
+      `docker.socket` and `libvirtd.service` are enabled.
+- [ ] **Productivity — Creative**: Productivity plus `gimp`, `inkscape`, `krita`,
+      `kdenlive`, `obs-studio`, `audacity`, `ffmpeg`, and `imagemagick`.
+- [ ] **Plain old Arch**: no profile packages or settings overlays are installed;
+      only the baseline SoraOS system and hardware detection apply.
+- [ ] **Every profile**: Flathub is configured in the target
+      (`flatpak remotes --system` shows `flathub`), and only optional apps that
+      belong to the chosen profile were installed.
+- [ ] A service from a profile that was not chosen is not installed/enabled
+      (for example `cups` on Gaming, or `libvirtd` on Productivity).
 
 ### First boot of the installed system
 
@@ -302,6 +360,9 @@ fallback.
 - [ ] `pacman -Q soraos-desktop-meta soraos-release soraos-branding` reports the
       installed package set, with `soraos-release` and `soraos-branding` at
       0.2.0. They must not be the older 0.1.0 packages from the hosted mirror.
+- [ ] `/usr/share/licenses/soraos-release/LICENSE` exists and is the AGPL-3.0
+      license text.
+- [ ] `/etc/soraos/install-profile` names the profile chosen in the installer.
 - [ ] `cat /etc/motd` does not mention `Live session` or `passwordless sudo`.
 - [ ] `cat /etc/plasmalogin.conf` shows the SoraOS wallpaper and no
       `[Autologin]` section.

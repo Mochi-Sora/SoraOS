@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Post-users-module per-profile adjustments. Runs in the live environment
+# after Calamares has created the target user.
+set -euo pipefail
+
+ROOT="${1:-}"
+PROFILE="${2:-plain-arch}"
+USERNAME="${3:-}"
+
+die() { echo "error: $*" >&2; exit 1; }
+
+[[ -n "$ROOT" && "$ROOT" != "/" ]] || die "refusing target root '$ROOT'"
+[[ -d "$ROOT/etc" ]] || die "$ROOT does not look like a target root"
+[[ -n "$USERNAME" ]] || die "no username passed"
+
+case "$PROFILE" in
+    productivity-dev)
+        for group in docker libvirt; do
+            if ! grep -q "^${group}:" "$ROOT/etc/group"; then
+                chroot "$ROOT" groupadd "$group"
+            fi
+            chroot "$ROOT" usermod -aG "$group" "$USERNAME"
+        done
+        ;;
+    *) ;;
+esac

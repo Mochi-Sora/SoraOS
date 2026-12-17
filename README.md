@@ -146,8 +146,21 @@
   KPMcore, Python job modules, and the Arch `initcpio` / `initcpiocfg`
   modules. Calamares is not in the official Arch repositories, so it ships
   from `[soraos]`.
-- `soraos-installer` 0.1.0: Calamares settings, module overrides, SoraOS
+- `soraos-installer` 0.2.0: Calamares settings, module overrides, SoraOS
   branding, a live installer launcher, and the package-based install job.
+- The wizard opens with a **License & Notes** page (AGPL-3.0-only with the
+  creator's contact links; the full license ships at
+  `/usr/share/licenses/soraos-release/LICENSE`), then offers five profiles:
+  **Gaming**, **Productivity**, **Productivity — Dev**,
+  **Productivity — Creative**, and **Plain old Arch**.
+- Hardware detection runs for every profile: matching CPU microcode, NVIDIA
+  open drivers on NVIDIA GPUs, Intel/AMD graphics helpers, and firmware and
+  monitoring tools (`fwupd`, `lm_sensors`, `alsa-ucm-conf`, `thermald` on
+  Intel, `qemu-guest-agent` in QEMU) are selected from the live hardware.
+- Flathub is configured in the target for every profile. An optional-apps page
+  offers profile-appropriate Flatpaks (Heroic Games Launcher, ProtonUp-Qt,
+  Bottles, OnlyOffice, Zotero, Slack, Zoom, Postman, DBeaver, Blender), and the
+  installer only installs selections that match the chosen profile.
 - The install job runs in the live system and pacstraps the target from the
   same `[core]`, `[extra]`, and `[soraos]` repositories. It prefers the signed
   `[soraos]` repository staged on the live medium, so the installed SoraOS
@@ -166,8 +179,8 @@
   prepend or append a whole list and cannot express that position, so the hook order lives
   in a package instead of the installer configuration.
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
-  users; `soraos-branding` 0.2.0 adds the SoraOS greeter wallpaper for the
-  installed Plasma Login Manager.
+  users and ships the AGPL-3.0 license text; `soraos-branding` 0.2.0 adds the
+  SoraOS greeter wallpaper for the installed Plasma Login Manager.
 - `sora-agent` is updated to 0.5.4, which requires Python 3.11 or newer and
   includes parallel delegation, the soft memory-recall policy, the memory
   retrieval improvements, and the one-line installer Python provisioning fixes,
@@ -196,11 +209,16 @@
 - **The ISO is unsigned.** Secure Boot must stay off until the signing pipeline
   in [docs/secureboot.md](docs/secureboot.md) lands — the same situation as the
   official Arch ISO.
+- **NVIDIA support uses the open kernel modules.** Hardware detection installs
+  `nvidia-open-lts` on NVIDIA GPUs, which supports Turing and newer cards; older
+  cards need a legacy driver that is not in the official repositories.
 - **The installer requires network access for the Arch base.** The live ISO
   carries the signed `[soraos]` repository, but official Arch base and desktop
   packages are downloaded during installation. The installer prefers the
   on-medium `[soraos]` repository, so the installed SoraOS package versions
-  match the ISO.
+  match the ISO. Optional Flatpak apps and their runtimes are also downloaded
+  from Flathub during installation; a failure is logged and does not abort the
+  installation.
 - **The installed bootloader is GRUB only.** The live ISO still uses
   systemd-boot; the installer deliberately installs GRUB so one path covers
   BIOS and UEFI.
@@ -243,6 +261,7 @@ sudo make repo-chroot       # same, in a clean chroot (publishable)
 make iso                    # build out/soraos-YYYY.MM.DD-x86_64.iso
 make run                    # boot the newest ISO in UEFI QEMU
 make run-share              # same, sharing out/share with the guest
+make run-install            # boot with a disposable qcow2 disk for installer tests
 make run-bios               # boot the newest ISO in BIOS QEMU
 make publish                # sync the signed repo to the website mirror
 ```
@@ -256,6 +275,11 @@ sudo mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host
 ```
 
 Files written there appear in `out/share` on the host and vice versa.
+
+`make run-install` creates `out/install-test.qcow2` (32 GiB, if missing) and
+boots the ISO with it attached as a virtio disk, so the Calamares installer
+can be exercised without touching a real disk. Override `DISK=/path` to use a
+different image or block device.
 
 `make repo` builds on the host and is meant for fast iteration: the packages link against
 whatever is installed there. `make repo-chroot` builds every package inside a devtools chroot

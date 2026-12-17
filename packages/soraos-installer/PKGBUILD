@@ -1,6 +1,6 @@
 pkgname=soraos-installer
-pkgver=0.1.0
-pkgrel=2
+pkgver=0.2.0
+pkgrel=1
 pkgdesc='SoraOS Calamares configuration, branding, and package-based install job'
 arch=('any')
 url='https://github.com/Mochi-Sora/SoraOS'
@@ -10,6 +10,7 @@ depends=(
     'bash'
     'calamares'
     'coreutils'
+    'flatpak'
     'grep'
     'pacman'
     'soraos-mirrorlist'

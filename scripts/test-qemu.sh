@@ -6,10 +6,11 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 MODE="uefi"
 SECUREBOOT=0
 SHARE=""
+declare -a DISKS=()
 
 usage() {
     cat <<'EOF'
-usage: scripts/test-qemu.sh [--uefi|--bios] [--secureboot] [--share DIR]
+usage: scripts/test-qemu.sh [--uefi|--bios] [--secureboot] [--share DIR] [--disk FILE]...
 
   --uefi        boot with UEFI (default)
   --bios        boot with BIOS/SeaBIOS
@@ -20,6 +21,9 @@ usage: scripts/test-qemu.sh [--uefi|--bios] [--secureboot] [--share DIR]
                 trans=virtio,version=9p2000.L hostshare /mnt/host).
                 DIR is created if missing. Uses plain QEMU because
                 run_archiso cannot pass extra devices.
+  --disk FILE   attach FILE as a virtio disk (repeatable). FILE must exist;
+                use qemu-img create -f qcow2 FILE 32G for a disposable disk
+                to test the installer. Uses plain QEMU.
 EOF
 }
 
@@ -31,6 +35,12 @@ while (($#)); do
         --share)
             (($# >= 2)) || { echo "error: --share needs a directory" >&2; exit 2; }
             SHARE="$2"
+            shift
+            ;;
+        --disk)
+            (($# >= 2)) || { echo "error: --disk needs a disk image" >&2; exit 2; }
+            [[ -e "$2" ]] || { echo "error: disk image '$2' does not exist" >&2; exit 2; }
+            DISKS+=("$(readlink -f -- "$2")")
             shift
             ;;
         -h|--help) usage; exit 0 ;;
@@ -45,11 +55,11 @@ iso="$(find "$ROOT/out" -maxdepth 1 -name 'soraos-*.iso' -printf '%T@ %p\n' | so
 if [[ -n "$SHARE" ]]; then
     mkdir -p "$SHARE"
     SHARE="$(cd -- "$SHARE" && pwd)"
-    if ((SECUREBOOT)); then
-        echo "error: --share cannot be combined with --secureboot" >&2
-        echo "       (sharing uses plain QEMU, which has no Secure Boot setup)." >&2
-        exit 2
-    fi
+fi
+if ((SECUREBOOT)) && { [[ -n "$SHARE" ]] || ((${#DISKS[@]} > 0)); }; then
+    echo "error: --secureboot cannot be combined with --share or --disk" >&2
+    echo "       (sharing and extra disks use plain QEMU, which has no Secure Boot setup)." >&2
+    exit 2
 fi
 
 if ((SECUREBOOT)) && ! command -v run_archiso >/dev/null 2>&1; then
@@ -63,7 +73,7 @@ if ((SECUREBOOT)); then
     echo "         the boot-signing pipeline in docs/secureboot.md lands." >&2
 fi
 
-if [[ -z "$SHARE" ]] && command -v run_archiso >/dev/null 2>&1; then
+if [[ -z "$SHARE" ]] && ((${#DISKS[@]} == 0)) && command -v run_archiso >/dev/null 2>&1; then
     args=(-i "$iso")
     [[ "$MODE" == "bios" ]] && args=(-b "${args[@]}")
     ((SECUREBOOT)) && args=(-s "${args[@]}")
@@ -82,6 +92,9 @@ qemu=(qemu-system-x86_64 -machine q35 -m 4096 -smp 4
 if [[ -n "$SHARE" ]]; then
     qemu+=(-virtfs "local,path=$SHARE,mount_tag=hostshare,security_model=none")
 fi
+for disk in "${DISKS[@]}"; do
+    qemu+=(-drive "file=$disk,if=virtio")
+done
 [[ -w /dev/kvm ]] && qemu+=(-enable-kvm -cpu host)
 qemu+=(-boot "order=d,menu=on" -cdrom "$iso" -serial "file:$ROOT/out/qemu-serial.log")
 
@@ -118,6 +131,10 @@ if [[ -n "$SHARE" ]]; then
     echo "    sudo mkdir -p /mnt/host"
     echo "    sudo mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host"
 fi
+
+for disk in "${DISKS[@]}"; do
+    echo "Attached disk: $disk"
+done
 
 echo "Booting $iso ($MODE)... serial log: $ROOT/out/qemu-serial.log"
 exec "${qemu[@]}"
