@@ -222,10 +222,23 @@ collect_built() {
     done
 }
 
+# makepkg keeps downloaded source archives in the package directory. If an
+# upstream tag is re-cut or a checksum changes, makepkg reuses the stale archive
+# and fails validation instead of downloading the new source. Every package
+# here fetches its sources over the network, so drop cached archives first.
+clear_cached_sources() {
+    local pkgdir="$1"
+    find "$pkgdir" -maxdepth 1 -type f \
+        \( -name '*.tar.gz' -o -name '*.tar.xz' -o -name '*.tar.bz2' \
+           -o -name '*.zip' -o -name '*.whl' \) -delete
+}
+
 build_chroot() {
     local name="$1"
     local pkgdir="$ROOT/packages/$name"
     local -a makepkg_args=()
+
+    clear_cached_sources "$pkgdir"
 
     if [[ " ${NODEPS_PACKAGES[*]} " == *" $name "* ]]; then
         makepkg_args+=(--nodeps)
@@ -249,6 +262,8 @@ build_host() {
     # packages can build in sequence; build() still fails clearly if an
     # external toolchain is missing.
     local -a args=(--noconfirm --force --cleanbuild --clean --nodeps --config "$MAKEPKG_CONF")
+
+    clear_cached_sources "$pkgdir"
 
     log "building $name on the host (not publishable)"
     ( cd "$pkgdir" && PKGDEST="$STAGE_DIR" makepkg "${args[@]}" )
