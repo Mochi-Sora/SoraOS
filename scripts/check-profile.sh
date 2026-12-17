@@ -303,6 +303,11 @@ if grep -qx 'calamares' iso/packages.x86_64 \
 else
     bad "iso/packages.x86_64 does not install calamares/soraos-installer"
 fi
+if grep -qx 'os-prober' iso/packages.x86_64; then
+    note "live image installs os-prober for alongside/replace detection"
+else
+    bad "iso/packages.x86_64 must install os-prober or alongside/replace are hidden"
+fi
 
 echo "== installer =="
 for path in \
@@ -321,6 +326,7 @@ for path in \
     packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
     packages/soraos-installer/files/usr/lib/soraos/installer/detect-hardware \
     packages/soraos-installer/files/usr/lib/soraos/installer/profile-post \
+    packages/soraos-installer/files/usr/lib/soraos/installer/bin/xdg-open \
     packages/soraos-installer/files/usr/lib/soraos/installer/flatpak-catalog.tsv \
     packages/soraos-installer/files/usr/lib/soraos/installer/profiles/gaming/rootfs/etc/sysctl.d/99-soraos-gaming.conf \
     packages/soraos-installer/files/usr/lib/soraos/installer/profiles/gaming/rootfs/etc/MangoHud.conf \
@@ -348,10 +354,18 @@ done
 if [[ -x packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap \
     && -x packages/soraos-installer/files/usr/lib/soraos/installer/detect-hardware \
     && -x packages/soraos-installer/files/usr/lib/soraos/installer/profile-post \
+    && -x packages/soraos-installer/files/usr/lib/soraos/installer/bin/xdg-open \
     && -x packages/soraos-installer/files/usr/bin/soraos-installer ]]; then
     note "installer scripts are executable"
 else
     bad "installer scripts must be executable"
+fi
+if grep -q 'installer_bin=/usr/lib/soraos/installer/bin' packages/soraos-installer/files/usr/bin/soraos-installer \
+    && grep -q 'SORAOS_INSTALLER_USER=' packages/soraos-installer/files/usr/bin/soraos-installer \
+    && grep -q 'runuser -u' packages/soraos-installer/files/usr/lib/soraos/installer/bin/xdg-open; then
+    note "installer hands links and documents to the desktop session user"
+else
+    bad "installer must open links as the session user (root browsers refuse to start)"
 fi
 if grep -q '^branding: soraos$' packages/soraos-installer/files/etc/calamares/settings.conf \
     && grep -q 'shellprocess@pacstrap' packages/soraos-installer/files/etc/calamares/settings.conf; then

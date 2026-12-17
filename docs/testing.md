@@ -32,7 +32,7 @@ Expected:
 
 - `repo/x86_64` contains twelve packages, `soraos.db`, `soraos.files`, and a
   detached `.sig` for each package and database. This includes
-  `calamares-3.4.2`, `soraos-defaults-0.1.0`, and `soraos-installer-0.1.0`.
+  `calamares-3.4.2`, `soraos-defaults-0.1.0`, and `soraos-installer-0.2.0`.
 - `build-repo.sh` ends with all `gpg --verify` calls succeeding.
 - `sudo make repo-chroot` builds the same twelve packages inside
   `repo/.chroot`; no artifact under `repo/x86_64` is left root-owned.
@@ -278,6 +278,11 @@ base and desktop from the network; the live medium only carries the signed
       with working Discord, GitHub, X, and Reddit links.
 - [ ] The local license link opens `/usr/share/licenses/soraos-release/LICENSE`
       (or the GitHub license fallback).
+- [ ] The **SoraOS Support** and **Known issues** buttons on the Welcome page
+      open in Firefox. Links and documents must open as the live `sora` user
+      (Firefox/Kate), not as root; a root browser prints
+      `Running Firefox as root in a regular user's session is not supported`
+      or silently does nothing.
 - [ ] The **Installation Profile** page offers exactly: Gaming, Productivity,
       Productivity — Dev, Productivity — Creative, and Plain old Arch; Next is
       disabled until one is chosen.
@@ -288,7 +293,16 @@ base and desktop from the network; the live medium only carries the signed
 
 ### Partitioning and users
 
-- [ ] The partition page offers erase, alongside, and manual partitioning.
+- [ ] The progress sidebar is a step indicator, not navigation; use **Next**
+      and **Back** to move through the wizard.
+- [ ] On an empty disk the partition page offers **Erase disk** and **Manual
+      partitioning** (alongside and replace need an existing OS on the disk).
+- [ ] **Manual partitioning**: select **Manual partitioning** → Next → **New
+      Partition Table** (GPT) → create a FAT32 partition mounted at `/boot/efi`
+      with the **boot** flag ticked → create an ext4 partition mounted at `/`.
+      Next becomes available once `/` is assigned; LUKS1 encryption is optional.
+- [ ] The live image includes `os-prober`, so alongside/replace choices appear
+      when another OS is present on the selected disk.
 - [ ] ext4, btrfs, and xfs are selectable. LVM controls are not shown.
 - [ ] Automatic encryption is available and uses LUKS1. A separate `/boot` is
       created when encryption is selected.
@@ -450,6 +464,9 @@ base and desktop from the network; the live medium only carries the signed
 | Installer fails with `target not found: soraos-*` | the target keyring was not populated or the on-medium repo was not staged; check `pacman-key --list-keys` and `/opt/soraos/repo` |
 | Installer fails with a signature error | the target keyring is missing the SoraOS test key; the pacstrap job should run `pacman-key --populate soraos` |
 | GRUB installation fails | the target is missing `grub`/`efibootmgr`, or the EFI system partition is not mounted at `/boot/efi` |
+| Manual partitioning has **Create**/**Edit**/**Delete** disabled | there is no partition table yet; click **New Partition Table** first |
+| Users page warns `EFI system partition configured incorrectly` | the `/boot/efi` partition was created without the **boot** flag (or without FAT32); go back, edit it, and tick `boot` |
+| **SoraOS Support**/**Known issues** or license links do nothing, or Firefox prints `Running Firefox as root` | old `soraos-installer`; the launcher must put `/usr/lib/soraos/installer/bin/xdg-open` first in `PATH` so links open as the live user |
 | Installed system drops to an emergency shell | the initramfs or GRUB kernel line points at the wrong kernel; verify `linux-lts` and the `mkinitcpio` preset |
 | Installed system has no graphical login | `plasmalogin.service` was not enabled or `plasma-login-manager` is missing from the target package set |
 | Calamares reports an unknown module | the module was skipped at build time; rebuild `calamares` with the M3 `SKIP_MODULES` list |

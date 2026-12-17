@@ -1,0 +1,33 @@
+#!/bin/sh
+# Open a URL or document in the desktop session that started the installer.
+#
+# Calamares runs as root, but browsers and document viewers refuse to start as
+# root inside a user session (Firefox says so explicitly). soraos-installer
+# puts this directory first in PATH so Qt's QDesktopServices and the notes QML
+# page reach this wrapper; it drops back to the session user before running
+# the real xdg-open.
+set -eu
+
+if [ "$#" -lt 1 ] || [ -z "${1:-}" ]; then
+    echo "usage: xdg-open URL" >&2
+    exit 2
+fi
+
+url="$1"
+user="${SORAOS_INSTALLER_USER:-${SUDO_USER:-}}"
+
+if [ "$(id -u)" -eq 0 ] && [ -n "$user" ] && [ "$user" != root ] \
+        && id -u "$user" >/dev/null 2>&1; then
+    uid="$(id -u "$user")"
+    home="$(getent passwd "$user" | cut -d: -f6)"
+    exec /usr/bin/runuser -u "$user" -- \
+        env \
+        HOME="$home" \
+        USER="$user" \
+        LOGNAME="$user" \
+        XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$uid}" \
+        DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=/run/user/$uid/bus}" \
+        /usr/bin/xdg-open "$url"
+fi
+
+exec /usr/bin/xdg-open "$url"

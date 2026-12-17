@@ -4,9 +4,19 @@
 # Calamares needs root, while the live session is an unprivileged Wayland
 # session. XWayland is used for the installer window, and xhost grants the
 # temporary root client access to it. On the live medium sudo is passwordless.
+#
+# Calamares opens support links and the license text through xdg-open. Running
+# that as root makes browsers refuse to start inside the user's session, so an
+# xdg-open wrapper is put first in PATH and hands the URL to the session user.
 set -eu
 
+installer_bin=/usr/lib/soraos/installer/bin
+PATH="$installer_bin${PATH:+:$PATH}"
+export PATH
+
 if [ "$(id -u)" -eq 0 ]; then
+    SORAOS_INSTALLER_USER="${SUDO_USER:-root}"
+    export SORAOS_INSTALLER_USER
     exec calamares "$@"
 fi
 
@@ -16,8 +26,17 @@ if [ -n "${DISPLAY:-}" ] && command -v xhost >/dev/null 2>&1; then
         || true
 fi
 
+installer_user="$(id -un)"
+
 if [ -n "${DISPLAY:-}" ]; then
-    exec sudo -E env QT_QPA_PLATFORM=xcb calamares "$@"
+    exec sudo -E env \
+        PATH="$PATH" \
+        SORAOS_INSTALLER_USER="$installer_user" \
+        QT_QPA_PLATFORM=xcb \
+        calamares "$@"
 fi
 
-exec sudo -E calamares "$@"
+exec sudo -E env \
+    PATH="$PATH" \
+    SORAOS_INSTALLER_USER="$installer_user" \
+    calamares "$@"
