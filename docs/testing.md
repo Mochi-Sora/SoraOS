@@ -231,7 +231,12 @@ the keyrings), so sync databases must be fetched before repository queries.
 - [ ] Writing a file to `$HOME` works (CoW space is 4 GiB).
 - [ ] `journalctl --no-pager -b -p err` has no SoraOS-induced errors.
 - [ ] In QEMU, a failed `systemd-loop@...-sr0.service` is expected: systemd-dissect
-      scans the emulated CD-ROM and finds no partitions.
+      scans the emulated CD-ROM and finds no partitions. The journal shows
+      `Failed to start Attach File ... to Loopback Block Device` and
+      `no suitable partitions found`; both are normal for the live ISO in QEMU.
+- [ ] With `make run-share`, a file written to `/mnt/host` in the guest appears
+      in `out/share` on the host, and a file placed in `out/share` appears in
+      `/mnt/host`.
 - [ ] Rebooting returns to a clean live session (no stored users or files).
       Use `make run-share` or a plain QEMU command for this check: `run_archiso`
       (used by `make run`) passes `-no-reboot`, so a guest reboot exits QEMU.
