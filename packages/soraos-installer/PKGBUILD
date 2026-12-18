@@ -1,6 +1,6 @@
 pkgname=soraos-installer
 pkgver=0.2.0
-pkgrel=2
+pkgrel=3
 pkgdesc='SoraOS Calamares configuration, branding, and package-based install job'
 arch=('any')
 url='https://github.com/Mochi-Sora/SoraOS'

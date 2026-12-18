@@ -31,9 +31,10 @@
 
 - an archiso profile plus a thin product layer over Arch, not a rebuilt distro;
 - Arch official repositories for the base, `linux-lts`, the graphics stack, and KDE Plasma 6;
-- twelve packages served from the signed `[soraos]` repository: branding, release, keyring,
-  mirrorlist, initramfs defaults, desktop meta, SoraAgent, the SoraDesk bridge, SoraDesk,
-  one Python dependency, the Calamares framework, and the SoraOS installer configuration;
+- thirteen packages served from the signed `[soraos]` repository: branding, release, keyring,
+  mirrorlist, initramfs defaults, desktop meta, the SoraOS dynamic island, SoraAgent, the
+  SoraDesk bridge, SoraDesk, one Python dependency, the Calamares framework, and the SoraOS
+  installer configuration;
 - a live desktop with Plasma Login Manager autologin, NetworkManager, PipeWire, Bluetooth,
   Firefox, the core KDE apps, and a working SoraAgent → bridge → SoraDesk local stack;
 - a package-based Calamares installer that installs a normal Arch system with the SoraOS
@@ -161,6 +162,34 @@
   offers profile-appropriate Flatpaks (Heroic Games Launcher, ProtonUp-Qt,
   Bottles, OnlyOffice, Zotero, Slack, Zoom, Postman, DBeaver, Blender), and the
   installer only installs selections that match the chosen profile.
+- Every profile installs `discord`, `thunderbird`, `openssh`, `firewalld`
+  (installed but disabled by default; the island shows status only), `ddcutil`,
+  `i2c-tools` with `i2c-dev` loaded at boot, and `wl-clipboard`. These live in
+  the base package list so any profile can auto-connect to SoraAgent over SSH,
+  receive desktop notifications, and use the island.
+- The desktop shell replaces the default panel with a centered, floating bottom
+  dock and adds the SoraOS Dynamic Island:
+  - `soraos-branding` 0.2.0 ships a Plasma look-and-feel layout with the
+    application launcher on the far left and an icons-only task manager whose
+    default pinned apps are Firefox, Dolphin, System Settings, and Konsole.
+    There is no system tray. The layout applies only to fresh Plasma profiles,
+    so existing user layouts are left untouched.
+  - `soraos-island` 0.1.0 is a standalone Qt 6 / LayerShellQt app at the top
+    center of the primary display: an always-visible compact pill that expands
+    on hover (click to pin), shows the clock in its header on every tab, and
+    has an optional auto-hide-when-idle setting. It registers as the
+    `org.freedesktop.Notifications` D-Bus server, so notifications become
+    in-island toasts and stay in the bell list.
+  - Island tabs: **Now Playing** (MPRIS2 music and video with art, progress,
+    seek, transport controls, and player switching), **Calendar** (month grid
+    and selected-day events from local Thunderbird calendars, read-only,
+    behind a first-run consent prompt and refreshed on boot), **SoraAgent**
+    (streaming chat with sessions, approvals, and attachments; reuses
+    SoraDesk's saved profiles, token, and SSH key; defaults to the local
+    bridge and auto-connects on boot), and **Controls** (Wi-Fi with password
+    entry, Bluetooth scan/pair/connect, current clipboard plus an in-memory
+    history that clears on reboot, internal backlight and external DDC/CI
+    brightness, power profiles, and firewall status only).
 - The install job runs in the live system and pacstraps the target from the
   same `[core]`, `[extra]`, and `[soraos]` repositories. It prefers the signed
   `[soraos]` repository staged on the live medium, so the installed SoraOS
@@ -234,6 +263,19 @@
   not a secure installed-system account.
 - **NVIDIA proprietary drivers are not preinstalled.** Nouveau/Mesa works;
   users can install `nvidia-lts` after installation.
+- **The dock and dynamic island are new.** They are covered by `make check` and
+  offscreen rendering tests; interaction testing on real Plasma Wayland
+  hardware is the next validation step. The island uses LayerShellQt on
+  Wayland and falls back to an always-on-top window on X11.
+- **The dock layout is only applied to fresh Plasma profiles.** Existing
+  `plasma-org.kde.plasma.desktop-appletsrc` files are not rewritten on update;
+  new installs and the live session get the centered dock.
+- **Thunderbird calendar access is read-only and best-effort.** The island's
+  helper reads local Thunderbird profile databases after the first-run consent
+  prompt and degrades gracefully when no profile or calendar is found.
+- **External DDC/CI brightness needs an active local session.** `ddcutil`
+  grants `/dev/i2c-*` access through logind's `uaccess` udev rule, and the
+  `i2c-dev` module loads at boot from `soraos-i2c.conf`.
 
 ## Build and test
 
@@ -250,7 +292,7 @@ sudo pacman -Syu --needed archiso devtools qemu-desktop edk2-ovmf librsvg base-d
   rust nodejs npm python-build python-installer python-wheel python-setuptools \
   webkit2gtk-4.1 gtk3 cmake ninja extra-cmake-modules kcoreaddons kpmcore \
   libpwquality qt6-declarative qt6-svg qt6-tools qt6-translations yaml-cpp \
-  python polkit hicolor-icon-theme
+  layer-shell-qt qt6-websockets python polkit hicolor-icon-theme
 ```
 
 make deps                   # report what is installed
@@ -362,6 +404,7 @@ SoraOS/
 │   ├── soraos-defaults/        # initramfs hook defaults (the encrypt hook)
 │   ├── soraos-desktop-meta/    # the KDE/desktop/product dependency set
 │   ├── soraos-installer/       # Calamares config, branding, and pacstrap job
+│   ├── soraos-island/          # Qt 6/LayerShellQt dynamic island and notifications
 │   ├── soraos-keyring/         # committed public repository key
 │   ├── soraos-mirrorlist/      # hosted + on-medium [soraos] servers
 │   └── soraos-release/         # identity, pacman helpers, hooks, sudoers

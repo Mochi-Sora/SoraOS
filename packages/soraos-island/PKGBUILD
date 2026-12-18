@@ -1,0 +1,49 @@
+pkgname=soraos-island
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='SoraOS Dynamic Island: media, Thunderbird calendar, SoraAgent chat, and system controls'
+arch=('x86_64')
+url='https://github.com/Mochi-Sora/SoraOS'
+license=('AGPL-3.0-only')
+depends=(
+    'bluez-utils'
+    'ddcutil'
+    'firewalld'
+    'layer-shell-qt'
+    'networkmanager'
+    'power-profiles-daemon'
+    'python'
+    'qt6-base'
+    'qt6-declarative'
+    'qt6-websockets'
+    'util-linux'
+    'wl-clipboard'
+)
+makedepends=(
+    'cmake'
+    'layer-shell-qt'
+    'ninja'
+    'qt6-base'
+    'qt6-declarative'
+    'qt6-websockets'
+)
+source=()
+sha256sums=()
+
+build() {
+    mkdir -p "$srcdir"
+    cp -a "$startdir/app" "$srcdir/source"
+    cmake \
+        -S "$srcdir/source" \
+        -B "$srcdir/build" \
+        -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_INSTALL_PREFIX=/usr
+    cmake --build "$srcdir/build"
+}
+
+package() {
+    DESTDIR="$pkgdir" cmake --install "$srcdir/build"
+    cp -a "$startdir/files/." "$pkgdir/"
+    install -Dm644 "$startdir/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}

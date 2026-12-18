@@ -1,0 +1,434 @@
+#!/usr/bin/env python3
+"""Read-only adapter for Thunderbird's local calendar databases.
+
+Thunderbird has no D-Bus calendar API, so the SoraOS island queries the
+profile's calendar-data SQLite databases directly. The schema is introspected
+at runtime so a Thunderbird update can only degrade individual fields rather
+than crash the island. This helper never writes to a Thunderbird profile.
+"""
+
+from __future__ import annotations
+
+import argparse
+import configparser
+import json
+import os
+import re
+import sqlite3
+import sys
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+
+DEFAULT_COLOR = "#7aa2f7"
+MS_PER_DAY = 86_400_000
+
+
+def ms_from_thunderbird(value: Any) -> int | None:
+    if value is None:
+        return None
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    if number <= 0:
+        return None
+    if number > 10**14:
+        return number // 1000  # PRTime microseconds
+    if number > 10**11:
+        return number  # milliseconds
+    return number * 1000  # seconds
+
+
+def profile_root() -> Path:
+    override = os.environ.get("SORAOS_THUNDERBIRD_ROOT", "").strip()
+    if override:
+        return Path(override).expanduser()
+    return Path.home() / ".thunderbird"
+
+
+def find_profiles(root: Path) -> list[Path]:
+    profiles: list[Path] = []
+    ini = root / "profiles.ini"
+    if ini.is_file():
+        parser = configparser.ConfigParser()
+        try:
+            parser.read(ini, encoding="utf-8", errors="replace")
+            for section in parser.sections():
+                if not section.startswith("Profile"):
+                    continue
+                raw_path = parser.get(section, "Path", fallback="").strip()
+                if not raw_path:
+                    continue
+                relative = parser.get(section, "IsRelative", fallback="1").strip() != "0"
+                candidate = (root / raw_path) if relative else Path(raw_path)
+                if candidate.is_dir() and candidate not in profiles:
+                    profiles.append(candidate)
+        except (configparser.Error, OSError):
+            pass
+    if not profiles and root.is_dir():
+        for candidate in sorted(root.glob("*.default*")):
+            if candidate.is_dir() and candidate not in profiles:
+                profiles.append(candidate)
+    return profiles
+
+
+def read_prefs(profile: Path) -> dict[str, dict[str, Any]]:
+    registries: dict[str, dict[str, Any]] = {}
+    prefs = profile / "prefs.js"
+    if not prefs.is_file():
+        return registries
+    pattern = re.compile(
+        r'user_pref\("calendar\.registry\.([^."]+)\.([^"]+)",\s*(.*?)\);'
+    )
+    try:
+        text = prefs.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return registries
+    for match in pattern.finditer(text):
+        cal_id, key, raw = match.group(1), match.group(2), match.group(3).strip()
+        if raw.startswith('"') and raw.endswith('"'):
+            value: Any = raw[1:-1].encode("utf-8").decode("unicode_escape", errors="replace")
+        elif raw in ("true", "false"):
+            value = raw == "true"
+        else:
+            try:
+                value = int(raw)
+            except ValueError:
+                value = raw
+        registries.setdefault(cal_id, {})[key] = value
+    return registries
+
+
+def columns_of(conn: sqlite3.Connection, table: str) -> list[str]:
+    try:
+        return [row[1] for row in conn.execute(f'PRAGMA table_info("{table}")')]
+    except sqlite3.Error:
+        return []
+
+
+def tables_of(conn: sqlite3.Connection) -> list[str]:
+    try:
+        return [row[0] for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'")]
+    except sqlite3.Error:
+        return []
+
+
+def parse_rrule(ical: str) -> dict[str, Any]:
+    result: dict[str, Any] = {}
+    match = re.search(r"RRULE:([^\r\n]+)", ical or "")
+    if not match:
+        return result
+    for part in match.group(1).split(";"):
+        if "=" in part:
+            key, value = part.split("=", 1)
+            result[key.upper()] = value
+    return result
+
+
+def expand_occurrences(
+    start_ms: int,
+    end_ms: int,
+    rr: dict[str, Any],
+    range_start: int,
+    range_end: int,
+) -> list[tuple[int, int]]:
+    if not rr:
+        return [(start_ms, end_ms)]
+    freq = rr.get("FREQ", "").upper()
+    if freq not in ("DAILY", "WEEKLY", "MONTHLY", "YEARLY"):
+        return [(start_ms, end_ms)]
+    try:
+        interval = max(1, int(rr.get("INTERVAL", "1")))
+    except ValueError:
+        interval = 1
+    count: int | None = None
+    if "COUNT" in rr:
+        try:
+            count = max(1, int(rr["COUNT"]))
+        except ValueError:
+            count = None
+    until_ms: int | None = None
+    if "UNTIL" in rr:
+        raw_until = rr["UNTIL"]
+        try:
+            if raw_until.endswith("Z"):
+                dt = datetime.strptime(raw_until, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+            elif "T" in raw_until:
+                dt = datetime.strptime(raw_until, "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc)
+            else:
+                dt = datetime.strptime(raw_until, "%Y%m%d").replace(tzinfo=timezone.utc)
+            until_ms = int(dt.timestamp() * 1000)
+        except ValueError:
+            until_ms = None
+
+    duration = max(0, end_ms - start_ms)
+    start_dt = datetime.fromtimestamp(start_ms / 1000, tz=timezone.utc)
+    occurrences: list[tuple[int, int]] = []
+    cursor = start_dt
+    produced = 0
+    limit = 4000
+    while produced < limit:
+        if count is not None and produced >= count:
+            break
+        current_ms = int(cursor.timestamp() * 1000)
+        if until_ms is not None and current_ms > until_ms:
+            break
+        if current_ms > range_end:
+            break
+        if current_ms + duration >= range_start:
+            occurrences.append((current_ms, current_ms + duration))
+        produced += 1
+        if freq == "DAILY":
+            cursor += timedelta(days=interval)
+        elif freq == "WEEKLY":
+            cursor += timedelta(weeks=interval)
+        elif freq == "MONTHLY":
+            month = cursor.month - 1 + interval
+            year = cursor.year + month // 12
+            month = month % 12 + 1
+            day = min(cursor.day, 28)
+            cursor = cursor.replace(year=year, month=month, day=day)
+        elif freq == "YEARLY":
+            try:
+                cursor = cursor.replace(year=cursor.year + interval)
+            except ValueError:
+                cursor = cursor.replace(year=cursor.year + interval, day=28)
+    return occurrences
+
+
+def read_calendar_db(
+    db_path: Path,
+    registries: dict[str, dict[str, Any]],
+    range_start: int,
+    range_end: int,
+    errors: list[str],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    events: list[dict[str, Any]] = []
+    calendars: list[dict[str, Any]] = []
+    try:
+        uri = f"file:{db_path}?mode=ro"
+        conn = sqlite3.connect(uri, uri=True, timeout=0.5)
+        conn.row_factory = sqlite3.Row
+    except sqlite3.Error as exc:
+        errors.append(f"{db_path.name}: {exc}")
+        return events, calendars
+
+    try:
+        tables = tables_of(conn)
+        if not tables:
+            return events, calendars
+
+        metadata: dict[str, dict[str, str]] = {}
+        if "cal_metadata" in tables:
+            cols = columns_of(conn, "cal_metadata")
+            if "cal_id" in cols and "key" in cols and "value" in cols:
+                try:
+                    for row in conn.execute("SELECT cal_id, key, value FROM cal_metadata"):
+                        if row["value"] is not None:
+                            metadata.setdefault(str(row["cal_id"]), {})[str(row["key"])] = str(row["value"])
+                except sqlite3.Error:
+                    pass
+
+        recurrence: dict[str, str] = {}
+        if "cal_recurrence" in tables:
+            cols = columns_of(conn, "cal_recurrence")
+            ical_col = next((c for c in ("icalString", "ical_string", "recurrence") if c in cols), None)
+            item_col = next((c for c in ("item_id", "itemId", "id") if c in cols), None)
+            if ical_col and item_col:
+                try:
+                    for row in conn.execute(f'SELECT "{item_col}" AS item, "{ical_col}" AS ical FROM cal_recurrence'):
+                        if row["item"] is not None and row["ical"]:
+                            recurrence[str(row["item"])] = str(row["ical"])
+                except sqlite3.Error:
+                    pass
+
+        properties: dict[str, dict[str, str]] = {}
+        if "cal_properties" in tables:
+            cols = columns_of(conn, "cal_properties")
+            item_col = next((c for c in ("item_id", "itemId", "id") if c in cols), None)
+            if item_col and "key" in cols and "value" in cols:
+                try:
+                    for row in conn.execute(
+                        f'SELECT "{item_col}" AS item, "key" AS key, "value" AS value FROM cal_properties'
+                    ):
+                        if row["key"] in ("DESCRIPTION", "LOCATION") and row["value"] is not None:
+                            properties.setdefault(str(row["item"]), {})[str(row["key"])] = str(row["value"])
+                except sqlite3.Error:
+                    pass
+
+        event_table = None
+        if "cal_events" in tables:
+            event_table = "cal_events"
+        else:
+            for table in tables:
+                cols = columns_of(conn, table)
+                if "title" in cols and ("event_start" in cols or "start" in cols):
+                    event_table = table
+                    break
+        if not event_table:
+            return events, calendars
+
+        cols = columns_of(conn, event_table)
+        start_col = "event_start" if "event_start" in cols else "start"
+        end_col = "event_end" if "event_end" in cols else ("end" if "end" in cols else None)
+        cal_col = "cal_id" if "cal_id" in cols else None
+        title_col = "title" if "title" in cols else None
+        id_col = "id" if "id" in cols else ("item_id" if "item_id" in cols else None)
+        if not title_col or not start_col:
+            return events, calendars
+
+        select_cols = [id_col, cal_col, title_col, start_col, end_col]
+        select_cols = [c for c in select_cols if c]
+        query = "SELECT " + ", ".join(f'"{c}"' for c in select_cols) + f' FROM "{event_table}"'
+        # Ask SQLite for a bounded window first; if the time unit is unusual
+        # this can return nothing, so fall back to a full scan.
+        rows: list[sqlite3.Row] = []
+        try:
+            lower = range_start * 1000  # microseconds
+            upper = range_end * 1000
+            where = f'WHERE "{start_col}" >= ? AND "{start_col}" <= ?'
+            rows = list(conn.execute(query + " " + where, (lower, upper)))
+            if not rows:
+                rows = list(conn.execute(query + " LIMIT 5000"))
+        except sqlite3.Error:
+            try:
+                rows = list(conn.execute(query + " LIMIT 5000"))
+            except sqlite3.Error as exc:
+                errors.append(f"{db_path.name}: {exc}")
+                return events, calendars
+
+        seen_cals: set[str] = set()
+        for row in rows:
+            record = dict(row)
+            item_id = str(record.get(id_col)) if id_col else ""
+            title = str(record.get(title_col) or "").strip()
+            if not title:
+                continue
+            start_ms = ms_from_thunderbird(record.get(start_col))
+            if start_ms is None:
+                continue
+            end_ms = ms_from_thunderbird(record.get(end_col)) if end_col else None
+            if end_ms is None or end_ms < start_ms:
+                end_ms = start_ms + 3_600_000
+            cal_id = str(record.get(cal_col)) if cal_col and record.get(cal_col) is not None else db_path.stem
+            cal_prefs = registries.get(cal_id, {})
+            cal_meta = metadata.get(cal_id, {})
+            name = cal_meta.get("calendar-name") or cal_prefs.get("name") or cal_id
+            color = cal_meta.get("calendar-color") or cal_prefs.get("color") or DEFAULT_COLOR
+            if isinstance(color, str) and color and not color.startswith("#"):
+                color = "#" + color[-6:] if len(color) >= 6 else DEFAULT_COLOR
+            if cal_id not in seen_cals:
+                seen_cals.add(cal_id)
+                calendars.append({"id": cal_id, "name": name, "color": color})
+
+            rr = parse_rrule(recurrence.get(item_id, ""))
+            occurrences = expand_occurrences(start_ms, end_ms, rr, range_start, range_end)
+            all_day = start_ms % MS_PER_DAY == 0 and (end_ms - start_ms) >= MS_PER_DAY and end_ms % MS_PER_DAY == 0
+            props = properties.get(item_id, {})
+            for index, (occ_start, occ_end) in enumerate(occurrences):
+                events.append(
+                    {
+                        "id": f"{db_path.stem}:{item_id}:{index}",
+                        "calendarId": cal_id,
+                        "calendarName": name,
+                        "color": color,
+                        "title": title,
+                        "startMs": occ_start,
+                        "endMs": occ_end,
+                        "allDay": all_day,
+                        "location": props.get("LOCATION", ""),
+                        "description": props.get("DESCRIPTION", ""),
+                    }
+                )
+    except sqlite3.Error as exc:
+        errors.append(f"{db_path.name}: {exc}")
+    finally:
+        try:
+            conn.close()
+        except sqlite3.Error:
+            pass
+    return events, calendars
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    today = datetime.now()
+    parser.add_argument("--year", type=int, default=today.year)
+    parser.add_argument("--month", type=int, default=today.month)
+    parser.add_argument("--profile", default="")
+    args = parser.parse_args()
+
+    year = args.year
+    month = max(1, min(12, args.month))
+    month_start = datetime(year, month, 1, tzinfo=timezone.utc)
+    if month == 12:
+        next_month = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+    else:
+        next_month = datetime(year, month + 1, 1, tzinfo=timezone.utc)
+    # Cover the full grid (up to a week on each edge) plus multi-day events.
+    range_start = int((month_start - timedelta(days=14)).timestamp() * 1000)
+    range_end = int((next_month + timedelta(days=14)).timestamp() * 1000)
+
+    root = profile_root()
+    profiles = find_profiles(root)
+    if not profiles:
+        print(
+            json.dumps(
+                {
+                    "ok": True,
+                    "found": False,
+                    "profile": "",
+                    "calendars": [],
+                    "events": [],
+                    "errors": ["No Thunderbird profile found"],
+                }
+            )
+        )
+        return 0
+
+    selected = profiles[0]
+    if args.profile:
+        for candidate in profiles:
+            if candidate.name == args.profile or str(candidate) == args.profile:
+                selected = candidate
+                break
+
+    registries = read_prefs(selected)
+    errors: list[str] = []
+    events: list[dict[str, Any]] = []
+    calendars_by_id: dict[str, dict[str, Any]] = {}
+
+    calendar_dir = selected / "calendar-data"
+    if calendar_dir.is_dir():
+        for db_path in sorted(calendar_dir.glob("*.sqlite")):
+            db_events, db_calendars = read_calendar_db(
+                db_path, registries, range_start, range_end, errors
+            )
+            events.extend(db_events)
+            for calendar in db_calendars:
+                calendars_by_id.setdefault(calendar["id"], calendar)
+    else:
+        errors.append("Thunderbird calendar-data directory is missing")
+
+    events.sort(key=lambda item: (item.get("startMs", 0), item.get("title", "")))
+    result = {
+        "ok": True,
+        "found": True,
+        "profile": selected.name,
+        "profilePath": str(selected),
+        "calendars": list(calendars_by_id.values()),
+        "events": events,
+        "errors": errors,
+    }
+    print(json.dumps(result))
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except Exception as exc:  # keep the island alive even on unexpected schema
+        print(json.dumps({"ok": False, "found": False, "error": str(exc), "events": [], "calendars": []}))
+        sys.exit(0)

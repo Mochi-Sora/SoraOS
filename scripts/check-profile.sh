@@ -38,7 +38,7 @@ for mode in "${bootmodes[@]}"; do
 done
 
 echo "== package list =="
-local_pkgs=(soraos-keyring soraos-mirrorlist soraos-defaults soraos-release soraos-branding soraos-desktop-meta python-questionary sora-agent sora-desk sora-desk-bridge calamares soraos-installer)
+local_pkgs=(soraos-keyring soraos-mirrorlist soraos-defaults soraos-release soraos-branding soraos-island soraos-desktop-meta python-questionary sora-agent sora-desk sora-desk-bridge calamares soraos-installer)
 if command -v pacman >/dev/null 2>&1; then
     mapfile -t pkgs < <(sed '/^\s*#/d;/^\s*$/d' iso/packages.x86_64)
     missing=()
@@ -494,6 +494,73 @@ else
     bad "soraos-release PKGBUILD must install the license file"
 fi
 
+echo "== dock and island =="
+layout="packages/soraos-branding/files/usr/share/plasma/look-and-feel/org.soraos.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
+if [[ -f "$layout" ]] \
+    && grep -q 'org.kde.plasma.kickoff' "$layout" \
+    && grep -q 'org.kde.plasma.icontasks' "$layout" \
+    && grep -q 'lengthMode = "fit"' "$layout" \
+    && grep -q 'applications:firefox.desktop' "$layout" \
+    && grep -q 'applications:org.kde.dolphin.desktop' "$layout" \
+    && grep -q 'applications:systemsettings.desktop' "$layout" \
+    && grep -q 'applications:org.kde.konsole.desktop' "$layout"; then
+    note "SoraOS look-and-feel defines the centered dock with default pinned apps"
+else
+    bad "SoraOS dock layout is missing or not configured"
+fi
+if grep -q 'org.kde.plasma.systemtray' "$layout" 2>/dev/null; then
+    bad "dock layout must not include the system tray"
+else
+    note "dock layout drops the system tray (notifications live in the island)"
+fi
+
+for path in \
+    packages/soraos-island/PKGBUILD \
+    packages/soraos-island/app/CMakeLists.txt \
+    packages/soraos-island/app/main.cpp \
+    packages/soraos-island/app/qml/Main.qml \
+    packages/soraos-island/files/etc/xdg/autostart/soraos-island.desktop \
+    packages/soraos-island/files/usr/share/applications/soraos-island.desktop \
+    packages/soraos-island/files/usr/lib/soraos/island/thunderbird-calendar; do
+    if [[ -e "$path" ]]; then
+        note "$path"
+    else
+        bad "missing $path"
+    fi
+done
+if [[ -x packages/soraos-island/files/usr/lib/soraos/island/thunderbird-calendar ]]; then
+    note "Thunderbird calendar helper is executable"
+else
+    bad "Thunderbird calendar helper must be executable"
+fi
+if grep -q 'layer-shell-qt' packages/soraos-island/PKGBUILD \
+    && grep -q 'qt6-websockets' packages/soraos-island/PKGBUILD \
+    && grep -q 'qt6-declarative' packages/soraos-island/PKGBUILD \
+    && grep -q '\bLayerShellQt' packages/soraos-island/app/CMakeLists.txt; then
+    note "soraos-island builds as a Qt6 LayerShellQt app"
+else
+    bad "soraos-island PKGBUILD/CMakeLists is missing the Qt6 LayerShellQt setup"
+fi
+if grep -q 'soraos-island' packages/soraos-desktop-meta/PKGBUILD \
+    && grep -qx 'soraos-island' iso/packages.x86_64; then
+    note "soraos-island is installed by the desktop meta package and the live image"
+else
+    bad "soraos-island is not wired into soraos-desktop-meta and iso/packages.x86_64"
+fi
+for pkg in discord thunderbird openssh firewalld ddcutil i2c-tools wl-clipboard; do
+    if grep -q "^[[:space:]]*$pkg$" packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap; then
+        note "all profiles install $pkg"
+    else
+        bad "base profile package list is missing $pkg"
+    fi
+done
+if grep -q 'firewalld.service' packages/soraos-installer/files/etc/calamares/modules/services-systemd.conf \
+    || grep -q 'firewalld.service' packages/soraos-installer/files/usr/lib/soraos/installer/pacstrap; then
+    bad "firewalld must stay disabled by default"
+else
+    note "firewalld stays disabled by default (status-only in the island)"
+fi
+
 echo "== live image =="
 for path in \
     packages/soraos-branding/files/etc/plasmalogin.conf \
@@ -741,7 +808,13 @@ fi
 
 echo "== scripts =="
 while IFS= read -r script; do
-    if bash -n "$script"; then
+    if head -n 1 "$script" | grep -q '^#!.*python'; then
+        if python3 -c 'import sys; compile(open(sys.argv[1]).read(), sys.argv[1], "exec")' "$script"; then
+            note "python syntax $script"
+        else
+            bad "python syntax $script"
+        fi
+    elif bash -n "$script"; then
         note "bash -n $script"
     else
         bad "bash -n $script"
@@ -759,7 +832,7 @@ if command -v shellcheck >/dev/null 2>&1; then
             bad "shellcheck $script"
         fi
     done < <(find scripts packages \
-        \( -path '*/pkg' -o -path '*/src' \) -prune -o \
+        \( -path '*/pkg' -o -path '*/src' -o -path '*/soraos-island/files/*' \) -prune -o \
         -type f \( -name '*.sh' -o -name 'soraos-installer' -o -path '*/usr/lib/soraos/*' \) -print | sort)
 else
     echo "  skip    shellcheck not installed"

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SoraOS Dynamic Island
+Comment=Top-center SoraOS island for media, calendar, SoraAgent, and system controls
+Exec=soraos-island
+Icon=soraos
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+OnlyShowIn=KDE;

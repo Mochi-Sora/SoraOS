@@ -38,6 +38,11 @@ BASE_PACKAGES=(
     man-db
     bash-completion
     inetutils
+    openssh
+
+    # Apps present on every profile
+    discord
+    thunderbird
 
     # Networking
     networkmanager
@@ -45,6 +50,12 @@ BASE_PACKAGES=(
     wireless-regdb
     iw
     iptables
+    firewalld
+    wl-clipboard
+
+    # Display brightness (including external DDC/CI monitors)
+    ddcutil
+    i2c-tools
 
     # Bootloader and filesystem tooling
     grub
@@ -93,7 +104,6 @@ PRODUCTIVITY_PACKAGES=(
 
     # Notes, email and everyday utilities
     obsidian
-    thunderbird
     keepassxc
     syncthing
     remmina
@@ -111,7 +121,6 @@ DEV_PACKAGES=(
     base-devel
     git
     zed
-    openssh
     ripgrep
     fd
     fzf
@@ -154,7 +163,6 @@ GAMING_PACKAGES=(
     vkd3d
     vulkan-tools
     modrinth-app
-    discord
 
     # 32-bit runtime for Steam/Wine. Needs the multilib repository.
     lib32-gamemode

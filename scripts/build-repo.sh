@@ -33,6 +33,7 @@ PACKAGES=(
     soraos-defaults
     soraos-release
     soraos-branding
+    soraos-island
     python-questionary
     sora-agent
     sora-desk-bridge

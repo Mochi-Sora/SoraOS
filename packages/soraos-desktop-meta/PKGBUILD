@@ -1,6 +1,6 @@
 pkgname=soraos-desktop-meta
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc='SoraOS desktop package set: KDE Plasma, branding, repo, and defaults'
 arch=('any')
 url='https://github.com/Mochi-Sora/SoraOS'
@@ -8,6 +8,7 @@ license=('AGPL-3.0-only')
 depends=(
     'soraos-branding'
     'soraos-defaults'
+    'soraos-island'
     'soraos-keyring'
     'soraos-mirrorlist'
     'soraos-release'
@@ -29,6 +30,13 @@ depends=(
     'flatpak'
     'xdg-user-dirs'
     'xdg-utils'
+    'openssh'
+    'discord'
+    'thunderbird'
+    'firewalld'
+    'ddcutil'
+    'i2c-tools'
+    'wl-clipboard'
     'noto-fonts'
     'noto-fonts-emoji'
     'ttf-liberation'

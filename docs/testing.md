@@ -30,11 +30,12 @@ make repo
 
 Expected:
 
-- `repo/x86_64` contains twelve packages, `soraos.db`, `soraos.files`, and a
+- `repo/x86_64` contains thirteen packages, `soraos.db`, `soraos.files`, and a
   detached `.sig` for each package and database. This includes
-  `calamares-3.4.2`, `soraos-defaults-0.1.0`, and `soraos-installer-0.2.0`.
+  `calamares-3.4.2`, `soraos-defaults-0.1.0`, `soraos-installer-0.2.0`, and
+  `soraos-island-0.1.0`.
 - `build-repo.sh` ends with all `gpg --verify` calls succeeding.
-- `sudo make repo-chroot` builds the same twelve packages inside
+- `sudo make repo-chroot` builds the same thirteen packages inside
   `repo/.chroot`; no artifact under `repo/x86_64` is left root-owned.
 - A build that stops producing a package leaves the previous version in
   `repo/archive/` and out of the published `soraos.db`.
@@ -125,8 +126,9 @@ sudo mkdir -p /mnt/host
 sudo mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host
 ```
 
-The live image has no clipboard agent, so use the shared directory to move
-files in and out of the test session.
+Host-to-guest clipboard sharing depends on the QEMU display backend. If it is
+not available (for example in headless/offscreen tests), use the shared
+directory to move files in and out of the test session.
 
 ## Live-session checklist
 
@@ -147,6 +149,9 @@ Run these inside the live desktop unless noted otherwise.
       the four M2b packages.
 - [ ] `pacman -Q calamares soraos-installer arch-install-scripts` lists the M3
       installer packages.
+- [ ] `pacman -Q soraos-island` lists 0.1.0.
+- [ ] `pacman -Q discord thunderbird openssh firewalld ddcutil i2c-tools wl-clipboard`
+      lists the all-profile apps.
 - [ ] The live desktop has an **Install SoraOS** launcher, and
       `soraos-installer` resolves on `PATH`.
 - [ ] `calamares --version` prints `calamares 3.4.2`.
@@ -158,7 +163,7 @@ the keyrings), so sync databases must be fetched before repository queries.
 
 - [ ] `pacman-key --list-keys` includes the **SoraOS Test Repository** key.
 - [ ] `sudo pacman -Syy` exits 0 without a keyring or signature error.
-- [ ] `pacman -Sl soraos` lists all twelve packages (before the first `-Syy`
+- [ ] `pacman -Sl soraos` lists all thirteen packages (before the first `-Syy`
       this warns that `core`, `extra`, and `soraos` do not exist yet).
 - [ ] `/etc/pacman.conf` contains `[soraos]` with
       `SigLevel = Required DatabaseOptional` and
@@ -216,6 +221,40 @@ the keyrings), so sync databases must be fetched before repository queries.
 - [ ] `sudo -n true` succeeds (passwordless sudo in the live session).
 - [ ] Dolphin, Konsole, Kate, Ark, Gwenview, Okular and Firefox launch.
 - [ ] Wayland session is active (`echo $XDG_SESSION_TYPE`), X11 fallback works.
+
+### Dock and dynamic island
+
+- [ ] The bottom panel is a centered, floating dock with no system tray, pager, or clock.
+- [ ] The application launcher is on the far left of the dock; Firefox, Dolphin,
+      System Settings, and Konsole are pinned to its right.
+- [ ] Launching, switching, and pinning/unpinning apps works through the icons-only
+      task manager.
+- [ ] An always-visible compact island pill sits at the top center of the primary
+      display and expands on hover; clicking pins it open and moving the pointer away
+      collapses it (or hides it after the idle timeout when auto-hide is enabled).
+- [ ] The clock is visible in the island header on every tab when expanded.
+- [ ] `notify-send test "hello"` produces an in-island toast and the notification
+      appears in the bell list; `GetServerInformation` reports SoraOS Dynamic Island.
+- [ ] **Now Playing**: start a track or video in an MPRIS-capable player; title,
+      artist, art, progress, seek, and transport controls work; the player switcher
+      appears when more than one player is running.
+- [ ] **Calendar**: the first visit shows the Thunderbird consent prompt; allowing
+      shows the month grid and events (or a graceful "not found" state); revoking
+      access in settings restores the consent prompt.
+- [ ] **SoraAgent**: with a local SoraDesk profile, the island auto-connects on login,
+      lists sessions, streams a reply, shows approvals, uploads an attachment, and
+      starts a new chat without a session id.
+- [ ] **SoraAgent over SSH**: with an SSH profile from SoraDesk (`mode: ssh`), the island
+      opens the tunnel on login and connects; the pairing command appears when
+      approval is needed.
+- [ ] **Controls**: Wi-Fi toggle and a password-protected network connect work;
+      Bluetooth scan, pair, connect, and disconnect work; firewall shows status only
+      and `systemctl is-enabled firewalld` is `disabled`; the clipboard shows the
+      current value, keeps an in-memory history, and clears it after reboot; internal
+      and DDC/CI brightness sliders change their displays; power profile buttons switch
+      profiles.
+- [ ] `~/.config/SoraOS/island.conf` persists auto-hide, auto-connect, profile, and
+      calendar consent across restarts.
 
 ### System services
 
@@ -328,23 +367,27 @@ base and desktop from the network; the live medium only carries the signed
       (`intel-ucode` on Intel, `amd-ucode` on AMD — never both), and installed
       `fwupd`, `lm_sensors`, `alsa-ucm-conf`, `pciutils`, `usbutils`,
       `smartmontools`, `cpupower`.
+- [ ] **Every profile**: `discord`, `thunderbird`, `openssh`, `firewalld`,
+      `ddcutil`, `i2c-tools`, `wl-clipboard`, and `soraos-island` are installed;
+      `systemctl is-enabled firewalld` prints `disabled`; `/etc/modules-load.d/soraos-i2c.conf`
+      exists and `lsmod | grep i2c_dev` succeeds after boot.
 - [ ] **NVIDIA hardware**: `nvidia-open-lts`, `nvidia-utils`, `nvidia-settings`,
       and `nvidia-prime` are installed; a Gaming install also has
       `lib32-nvidia-utils`. Intel/AMD systems get the matching Vulkan/VA-API and
       `intel-gpu-tools` (Intel) packages.
 - [ ] **Gaming**: `steam`, `lutris`, `wine`, `wine-mono`, `wine-gecko`,
       `winetricks`, `gamemode`, `mangohud`, `gamescope`, `goverlay`, `vkd3d`,
-      `vulkan-tools`, `modrinth-app`, `discord`, and the lib32 stack are installed.
+      `vulkan-tools`, `modrinth-app`, and the lib32 stack are installed.
 - [ ] **Gaming**: `/etc/pacman.conf` has an active `[multilib]` section and
       `/etc/sysctl.d/99-soraos-gaming.conf`, `/etc/MangoHud.conf`,
       `/etc/gamemode.ini`, and `/etc/systemd/zram-generator.conf` exist.
 - [ ] **Productivity**: `libreoffice-fresh`, `hunspell-en_us`, `hyphen-en`,
-      `mythes-en`, `obsidian`, `thunderbird`, `keepassxc`, `syncthing`,
+      `mythes-en`, `obsidian`, `keepassxc`, `syncthing`,
       `remmina`, `flameshot`, `qalculate-qt`, `ttf-jetbrains-mono`, `cups`,
       `cups-pdf`, and `print-manager` are installed; `cups.service` is enabled;
       `~/Documents/Notes/Welcome.md` exists; Zed is **not** installed.
 - [ ] **Productivity — Dev**: Productivity plus `base-devel`, `git`, `zed`,
-      `openssh`, `ripgrep`, `fd`, `fzf`, `jq`, `neovim`, `docker`,
+      `ripgrep`, `fd`, `fzf`, `jq`, `neovim`, `docker`,
       `docker-compose`, `podman`, `distrobox`, `virt-manager`, `libvirt`,
       `qemu-desktop`, `tailscale`, `wireguard-tools`, and `openvpn`.
       `~/.config/zed/settings.json` exists; the user is in `docker` and `libvirt`;
@@ -397,10 +440,17 @@ base and desktop from the network; the live medium only carries the signed
       `encrypt` hook; see `docs/architecture.md`.
 - [ ] NetworkManager starts and the network comes up; Bluetooth and PipeWire
       work where hardware exists.
-- [ ] `sudo pacman -Syy` exits 0; `pacman -Sl soraos` lists all twelve
+- [ ] `sudo pacman -Syy` exits 0; `pacman -Sl soraos` lists all thirteen
       packages.
 - [ ] SoraDesk opens and connects to the local bridge. SoraAgent commands work.
 - [ ] The SoraOS look-and-feel and color scheme are selected for the new user.
+- [ ] A fresh user profile gets the centered floating dock (no system tray) with
+      Firefox, Dolphin, System Settings, and Konsole pinned; an existing user's
+      Plasma layout is not rewritten.
+- [ ] `soraos-island` starts on login, owns `org.freedesktop.Notifications`, and
+      appears as a compact pill at the top center of the primary display.
+- [ ] `pacman -Q discord thunderbird openssh firewalld` reports all four on this
+      install; `systemctl is-enabled firewalld` prints `disabled`.
 
 ### Boot matrix
 
@@ -475,3 +525,14 @@ base and desktop from the network; the live medium only carries the signed
 | Installed login shows the live-session MOTD | `soraos-branding` is stale or the installed MOTD is wrong; the package owns the installed text and the live setup writes the live text |
 | Installed greeter uses the default Plasma wallpaper | `soraos-branding` 0.2.0 (with `/etc/plasmalogin.conf`) was not installed; verify the on-medium repo and package version |
 | `hostname` command not found on the target | the target package set is missing `inetutils` |
+| Dock is not centered or the old panel/tray is still there | the layout only applies to fresh Plasma profiles; remove or back up `~/.config/plasma-org.kde.plasma.desktop-appletsrc` and log in again, or test as a new user |
+| Island does not sit at the top center | the Plasma session must be Wayland for LayerShellQt placement; on X11 it falls back to an always-on-top window near the top center |
+| Island icons are blank | the Breeze icon theme is missing or `QIcon::themeSearchPaths()` was not populated; ensure `breeze-icons`/Plasma is installed |
+| Notifications never appear in the island | another process owns `org.freedesktop.Notifications` (for example a Plasma notification applet/system tray). The dock layout has no tray; check `gdbus introspect --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications` and restart `soraos-island` |
+| Island Controls tab is slow or freezes | an older build ran nmcli/bluetoothctl/ddcutil synchronously; use the current package where refreshes run on worker threads |
+| Calendar tab says no Thunderbird profile or calendars | run Thunderbird once so it creates `~/.thunderbird/profiles.ini` and a calendar, and allow the consent prompt in the island; the helper is read-only and best-effort |
+| External monitor brightness has no DDC/CI slider | install `ddcutil` and `i2c-tools`, load `i2c-dev` (`/etc/modules-load.d/soraos-i2c.conf`), and use an active local session so logind's `uaccess` rule applies; retry with `ddcutil detect` |
+| Island SoraAgent tab keeps reconnecting | confirm the SoraDesk profile in `~/.config/com.mochi-sora.soradesk/profiles.json`, run `sora-desktop status` for local mode, or check the SSH host/key/remote port for `mode: ssh`; pairing may require `sora-desktop pairing approve <code>` |
+| Island clipboard history is empty or stale | the island falls back from `wl-paste` to Klipper; history is intentionally in memory only and clears on reboot/shutdown |
+| Island settings do not persist | check `~/.config/SoraOS/island.conf`; the settings use QSettings INI format |
+| `make check` fails on `bash -n` for the Python calendar helper | the script validates Python files with `compile()`; update the Python helper or the check script if the shebang changes |

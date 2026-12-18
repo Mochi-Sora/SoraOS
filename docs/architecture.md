@@ -114,13 +114,14 @@ never deleted and re-created.
 | `soraos-keyring` | M2a | Public signing key for `[soraos]`, populated by `pacman-key` |
 | `soraos-mirrorlist` | M2a | Hosted and on-medium `[soraos]` server list |
 | `soraos-release` | M2a | `/etc/os-release`, `/etc/issue`, `/etc/lsb-release`, release helpers and hooks |
-| `soraos-branding` | M2a | Wallpapers, look-and-feel, color scheme, icons, MOTD, and skel defaults |
+| `soraos-branding` | M2a | Wallpapers, look-and-feel (including the centered dock layout), color scheme, icons, MOTD, and skel defaults |
 | `soraos-defaults` | M3 | Installed-system system defaults; owns `HOOKS` in `/etc/mkinitcpio.conf.d/` |
 | `soraos-desktop-meta` | M2a | Plasma, KDE applications, products, networking, audio, and graphics dependencies |
 | `sora-agent` | M2b | SoraAgent runtime, `sora`, `sora-gateway`, and `sora-memory` |
 | `sora-desk` | M2b | Native Tauri SoraDesk client, built against Arch WebKitGTK |
 | `sora-desk-bridge` | M2b | `sora-desktop` WebSocket bridge between SoraDesk and SoraAgent |
 | `python-questionary` | M2b | Interactive prompts for `sora setup`; absent from `[extra]` |
+| `soraos-island` | M3 | Qt 6 / LayerShellQt top-center dynamic island, notification server, and system controls |
 | `calamares` | M3 | Installer framework, built from the upstream 3.4.2 release |
 | `soraos-installer` | M3 | Calamares settings, branding, launcher, and package-based install job (live-only) |
 
@@ -205,6 +206,9 @@ the ISO.
   services, and removes itself and its hook.
 - Plasma Login Manager (`plasmalogin`) autologins `sora`; its greeter wallpaper
   is set in `/etc/plasmalogin.conf` and supplied by `soraos-branding`.
+- The fresh live user profile gets the SoraOS dock layout from `soraos-branding`,
+  and `soraos-island` starts through its XDG autostart entry, owns
+  `org.freedesktop.Notifications`, and provides the top-center island.
 - `pacman-init.service` initializes the pacman keyring on a tmpfs and populates
   both `archlinux` and `soraos`.
 - The Arch mirrorlist hook has already uncommented HTTPS mirrors at build time.

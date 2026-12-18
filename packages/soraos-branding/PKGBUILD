@@ -1,6 +1,6 @@
 pkgname=soraos-branding
 pkgver=0.2.0
-pkgrel=2
+pkgrel=3
 pkgdesc='SoraOS wallpapers, look-and-feel, color scheme, icons, and user defaults'
 arch=('any')
 url='https://github.com/Mochi-Sora/SoraOS'

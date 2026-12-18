@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=SoraOS Dynamic Island
+Comment=Media, Thunderbird calendar, SoraAgent chat, and system controls in one island
+Exec=soraos-island
+Icon=soraos
+Terminal=false
+Categories=Utility;System;
+Keywords=soraos;island;notifications;media;calendar;agent;controls;
+OnlyShowIn=KDE;
