@@ -1,5 +1,6 @@
 [kdeglobals][KDE]
 widgetStyle=Breeze
+AnimationDurationFactor=1
 
 [kdeglobals][General]
 ColorScheme=SoraOS
@@ -20,6 +21,32 @@ cursorTheme=breeze_cursors
 [kwinrc][org.kde.kdecoration2]
 library=org.kde.breeze
 theme=Breeze
+
+[kwinrc][Plugins]
+blurEnabled=true
+magiclampEnabled=true
+wobblywindowsEnabled=true
+
+[kwinrc][Effect-blur]
+BlurStrength=15
+NoiseStrength=8
+Saturation=140
+
+[kwinrc][Effect-wobblywindows]
+Settings=Custom
+MoveWobble=true
+ResizeWobble=true
+Stiffness=9
+Drag=88
+MoveFactor=11
+XTesselation=24
+YTesselation=24
+MinVelocity=0
+MaxVelocity=1000
+StopVelocity=0.0005
+MinAcceleration=0
+MaxAcceleration=1000
+StopAcceleration=0.0005
 
 [kscreenlockerrc][Greeter][Wallpaper][org.kde.image][General]
 Image=file:///usr/share/wallpapers/SoraOS/contents/images/3840x2160.png

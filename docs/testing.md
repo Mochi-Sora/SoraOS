@@ -225,13 +225,24 @@ the keyrings), so sync databases must be fetched before repository queries.
 ### Dock and dynamic island
 
 - [ ] The bottom panel is a centered, floating dock with no system tray, pager, or clock.
-- [ ] The application launcher is on the far left of the dock; Firefox, Dolphin,
-      System Settings, and Konsole are pinned to its right.
+- [ ] The application launcher is on the far left of the dock and uses the purple
+      Moon icon; Firefox, Dolphin, System Settings, and Konsole are pinned to its right.
 - [ ] Launching, switching, and pinning/unpinning apps works through the icons-only
       task manager.
+- [ ] The dock has a frozen-glass look: the wallpaper shows through the blurred,
+      noise-frosted translucent panel; windows behind it are blurred while moving
+      across it (`kreadconfig6 --file ~/.config/kwinrc --group Plugins --key blurEnabled`
+      and the `[Effect-blur]` values from `/etc/xdg/kwinrc` are active).
 - [ ] An always-visible compact island pill sits at the top center of the primary
-      display and expands on hover; clicking pins it open and moving the pointer away
-      collapses it (or hides it after the idle timeout when auto-hide is enabled).
+      display, uses the same blurred frozen-glass material, and expands on hover;
+      clicking pins it open and moving the pointer away collapses it (or hides it
+      after the idle timeout when auto-hide is enabled).
+- [ ] **Animations**: minimizing and restoring a window uses the Magic Lamp animation;
+      dragging a window makes it stretch and flow like jelly (`wobblywindowsEnabled=true`).
+- [ ] **Wobbly Windows settle**: drag a window quickly and release it, then do a slow
+      drag and release. The spring settles smoothly all the way to its rectangle without
+      a visible snap at the end (verify `StopVelocity=0.0005` and `StopAcceleration=0.0005`
+      under `[Effect-wobblywindows]` with `Settings=Custom`).
 - [ ] The clock is visible in the island header on every tab when expanded.
 - [ ] `notify-send test "hello"` produces an in-island toast and the notification
       appears in the bell list; `GetServerInformation` reports SoraOS Dynamic Island.
@@ -445,8 +456,10 @@ base and desktop from the network; the live medium only carries the signed
 - [ ] SoraDesk opens and connects to the local bridge. SoraAgent commands work.
 - [ ] The SoraOS look-and-feel and color scheme are selected for the new user.
 - [ ] A fresh user profile gets the centered floating dock (no system tray) with
-      Firefox, Dolphin, System Settings, and Konsole pinned; an existing user's
-      Plasma layout is not rewritten.
+      the purple Moon launcher icon and Firefox, Dolphin, System Settings, and Konsole
+      pinned; an existing user's Plasma layout is not rewritten.
+- [ ] The dock and island show the frozen-glass backdrop blur, and Wobbly Windows
+      settle without snapping back (defaults from `/etc/xdg/kwinrc`).
 - [ ] `soraos-island` starts on login, owns `org.freedesktop.Notifications`, and
       appears as a compact pill at the top center of the primary display.
 - [ ] `pacman -Q discord thunderbird openssh firewalld` reports all four on this
@@ -526,6 +539,10 @@ base and desktop from the network; the live medium only carries the signed
 | Installed greeter uses the default Plasma wallpaper | `soraos-branding` 0.2.0 (with `/etc/plasmalogin.conf`) was not installed; verify the on-medium repo and package version |
 | `hostname` command not found on the target | the target package set is missing `inetutils` |
 | Dock is not centered or the old panel/tray is still there | the layout only applies to fresh Plasma profiles; remove or back up `~/.config/plasma-org.kde.plasma.desktop-appletsrc` and log in again, or test as a new user |
+| Launcher still shows the old Start icon | existing Plasma profiles keep their saved Kickoff config; set the launcher icon to `soraos-moon` in its settings or test a fresh profile |
+| Dock or island looks opaque and has no blur | KWin's Blur effect is off or a user `~/.config/kwinrc` overrides `/etc/xdg/kwinrc`; enable **Blur** in Desktop Effects, remove the `blurEnabled` override, and relogin. The island also needs a compositor with backdrop blur support |
+| Wobbly Windows snap back instead of settling | `/etc/xdg/kwinrc` must set `Settings=Custom` and `StopVelocity=0.0005`/`StopAcceleration=0.0005`; a user `~/.config/kwinrc` with the default Auto preset (thresholds 0.5) overrides it. Remove the override and restart KWin |
+| Wobbly Windows or Magic Lamp are not active | check `kwinrc` `[Plugins]` has `wobblywindowsEnabled=true` and `magiclampEnabled=true` and that compositing is enabled; System Settings > Desktop Effects lists both |
 | Island does not sit at the top center | the Plasma session must be Wayland for LayerShellQt placement; on X11 it falls back to an always-on-top window near the top center |
 | Island icons are blank | the Breeze icon theme is missing or `QIcon::themeSearchPaths()` was not populated; ensure `breeze-icons`/Plasma is installed |
 | Notifications never appear in the island | another process owns `org.freedesktop.Notifications` (for example a Plasma notification applet/system tray). The dock layout has no tray; check `gdbus introspect --session --dest org.freedesktop.Notifications --object-path /org/freedesktop/Notifications` and restart `soraos-island` |

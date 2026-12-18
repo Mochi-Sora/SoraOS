@@ -1,5 +1,6 @@
 [KDE]
 LookAndFeelPackage=org.soraos.desktop
+AnimationDurationFactor=1
 
 [General]
 ColorScheme=SoraOS

@@ -114,7 +114,7 @@ never deleted and re-created.
 | `soraos-keyring` | M2a | Public signing key for `[soraos]`, populated by `pacman-key` |
 | `soraos-mirrorlist` | M2a | Hosted and on-medium `[soraos]` server list |
 | `soraos-release` | M2a | `/etc/os-release`, `/etc/issue`, `/etc/lsb-release`, release helpers and hooks |
-| `soraos-branding` | M2a | Wallpapers, look-and-feel (including the centered dock layout), color scheme, icons, MOTD, and skel defaults |
+| `soraos-branding` | M2a | Wallpapers, look-and-feel (centered dock layout, Moon launcher icon), color scheme, icons, MOTD, skel defaults, and `/etc/xdg/kwinrc` glass/animation defaults |
 | `soraos-defaults` | M3 | Installed-system system defaults; owns `HOOKS` in `/etc/mkinitcpio.conf.d/` |
 | `soraos-desktop-meta` | M2a | Plasma, KDE applications, products, networking, audio, and graphics dependencies |
 | `sora-agent` | M2b | SoraAgent runtime, `sora`, `sora-gateway`, and `sora-memory` |
@@ -209,6 +209,10 @@ the ISO.
 - The fresh live user profile gets the SoraOS dock layout from `soraos-branding`,
   and `soraos-island` starts through its XDG autostart entry, owns
   `org.freedesktop.Notifications`, and provides the top-center island.
+- `soraos-branding` installs system-wide `/etc/xdg/kwinrc` defaults that enable
+  KWin blur and Magic Lamp, configure frost noise for the glass material, and
+  enable Wobbly Windows with custom jelly parameters and low stop thresholds
+  so windows settle naturally instead of snapping back.
 - `pacman-init.service` initializes the pacman keyring on a tmpfs and populates
   both `archlinux` and `soraos`.
 - The Arch mirrorlist hook has already uncommented HTTPS mirrors at build time.

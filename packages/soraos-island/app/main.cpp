@@ -6,6 +6,7 @@
 #include "systemcontroller.h"
 #include "themeiconprovider.h"
 
+#include <KWindowEffects>
 #include <LayerShellQt/Shell>
 #include <LayerShellQt/Window>
 #include <QGuiApplication>
@@ -20,6 +21,7 @@
 #include <QCoreApplication>
 #include <QColor>
 #include <QPalette>
+#include <QRegion>
 
 int main(int argc, char **argv)
 {
@@ -101,6 +103,11 @@ int main(int argc, char **argv)
                 window->setY(geo.y() + 8);
             }
         }
+        // Frozen-glass material: let KWin blur and tint the desktop behind the
+        // island surface (works through org_kde_kwin_blur /
+        // ext_background_effect_v1 on Wayland and the X11 blur property).
+        KWindowEffects::enableBlurBehind(window, true, QRegion());
+        KWindowEffects::enableBackgroundContrast(window, true, 0.95, 1.0, 1.15, QRegion());
         window->show();
     }
 

@@ -1,6 +1,6 @@
 pkgname=soraos-island
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc='SoraOS Dynamic Island: media, Thunderbird calendar, SoraAgent chat, and system controls'
 arch=('x86_64')
 url='https://github.com/Mochi-Sora/SoraOS'
@@ -9,6 +9,7 @@ depends=(
     'bluez-utils'
     'ddcutil'
     'firewalld'
+    'kwindowsystem'
     'layer-shell-qt'
     'networkmanager'
     'power-profiles-daemon'

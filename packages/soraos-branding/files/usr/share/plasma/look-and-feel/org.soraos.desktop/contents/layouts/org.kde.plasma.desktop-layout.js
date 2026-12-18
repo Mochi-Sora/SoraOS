@@ -16,6 +16,8 @@ panel.opacity = "translucent"
 var launcher = panel.addWidget("org.kde.plasma.kickoff")
 launcher.currentConfigGroup = ["Shortcuts"]
 launcher.writeConfig("global", "Alt+F1")
+launcher.currentConfigGroup = ["General"]
+launcher.writeConfig("icon", "soraos-moon")
 
 var dock = panel.addWidget("org.kde.plasma.icontasks")
 dock.currentConfigGroup = ["General"]

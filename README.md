@@ -172,14 +172,23 @@
   - `soraos-branding` 0.2.0 ships a Plasma look-and-feel layout with the
     application launcher on the far left and an icons-only task manager whose
     default pinned apps are Firefox, Dolphin, System Settings, and Konsole.
-    There is no system tray. The layout applies only to fresh Plasma profiles,
-    so existing user layouts are left untouched.
+    The launcher uses the purple Moon icon (`soraos-moon`). There is no system
+    tray. The layout applies only to fresh Plasma profiles, so existing user
+    layouts are left untouched.
+  - The dock uses Plasma's translucent panel with KWin backdrop blur and extra
+    frost noise, so both the dock and the island share a frozen-glass surface.
+    `/etc/xdg/kwinrc` also enables KWin's Magic Lamp minimize animation and
+    Wobbly Windows with custom jelly parameters. The Wobbly Windows stop
+    thresholds are lowered to `0.0005` so a slowly returning window keeps its
+    spring settle all the way to rest instead of snapping back to square.
   - `soraos-island` 0.1.0 is a standalone Qt 6 / LayerShellQt app at the top
     center of the primary display: an always-visible compact pill that expands
     on hover (click to pin), shows the clock in its header on every tab, and
     has an optional auto-hide-when-idle setting. It registers as the
     `org.freedesktop.Notifications` D-Bus server, so notifications become
-    in-island toasts and stay in the bell list.
+    in-island toasts and stay in the bell list. Its translucent panel asks KWin
+    for blur-behind and background contrast through KWindowEffects, giving it
+    the same frozen-glass material as the dock.
   - Island tabs: **Now Playing** (MPRIS2 music and video with art, progress,
     seek, transport controls, and player switching), **Calendar** (month grid
     and selected-day events from local Thunderbird calendars, read-only,
@@ -276,6 +285,11 @@
 - **External DDC/CI brightness needs an active local session.** `ddcutil`
   grants `/dev/i2c-*` access through logind's `uaccess` udev rule, and the
   `i2c-dev` module loads at boot from `soraos-i2c.conf`.
+- **The frozen-glass material needs compositing and KWin's Blur effect.** The
+  island requests blur through KWin; on a compositor without blur support the
+  translucent panels fall back to a dark translucent tint. A user-level
+  `~/.config/kwinrc` still overrides the system defaults in `/etc/xdg/kwinrc`
+  (including the Wobbly Windows stop thresholds that prevent snap-back).
 
 ## Build and test
 

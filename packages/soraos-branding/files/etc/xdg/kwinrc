@@ -1,0 +1,27 @@
+# SoraOS KWin defaults: frozen-glass blur, smooth minimized windows, and
+# jelly-like Wobbly Windows that settle instead of snapping back.
+[Plugins]
+blurEnabled=true
+magiclampEnabled=true
+wobblywindowsEnabled=true
+
+[Effect-blur]
+BlurStrength=15
+NoiseStrength=8
+Saturation=140
+
+[Effect-wobblywindows]
+Settings=Custom
+MoveWobble=true
+ResizeWobble=true
+Stiffness=9
+Drag=88
+MoveFactor=11
+XTesselation=24
+YTesselation=24
+MinVelocity=0
+MaxVelocity=1000
+StopVelocity=0.0005
+MinAcceleration=0
+MaxAcceleration=1000
+StopAcceleration=0.0005

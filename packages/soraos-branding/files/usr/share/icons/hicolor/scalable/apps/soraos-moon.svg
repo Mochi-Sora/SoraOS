@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="moonFill" x1="394" y1="66" x2="146" y2="448" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d95cff"/>
+      <stop offset="0.45" stop-color="#c22cff"/>
+      <stop offset="1" stop-color="#9715e8"/>
+    </linearGradient>
+    <linearGradient id="moonGlow" x1="310" y1="110" x2="250" y2="330" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#e888ff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#c22cff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="cloudTopFill" x1="56" y1="18" x2="206" y2="156" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#d247ff"/>
+      <stop offset="1" stop-color="#b31cf2"/>
+    </linearGradient>
+    <linearGradient id="cloudBottomFill" x1="230" y1="318" x2="454" y2="490" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#cd3dff"/>
+      <stop offset="1" stop-color="#ad1bf0"/>
+    </linearGradient>
+    <linearGradient id="craterFill" x1="180" y1="120" x2="140" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a51ce8"/>
+      <stop offset="1" stop-color="#8c12d4"/>
+    </linearGradient>
+    <clipPath id="moonClip">
+      <circle cx="274" cy="252" r="184"/>
+    </clipPath>
+  </defs>
+
+  <!-- Top-left cloud (behind the moon) -->
+  <path d="M 42 152
+           C 14 152 4 116 26 100
+           C 12 70 40 42 74 50
+           C 84 14 136 6 158 36
+           C 192 22 224 46 220 80
+           C 242 98 234 134 204 140
+           C 190 150 170 152 154 152 Z"
+        fill="url(#cloudTopFill)" stroke="#000000" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M 54 120 C 43 109 45 91 60 84" fill="none" stroke="#000000" stroke-width="15" stroke-linecap="round"/>
+  <path d="M 94 62 C 104 51 120 49 131 58" fill="none" stroke="#000000" stroke-width="15" stroke-linecap="round"/>
+
+  <!-- Moon -->
+  <circle cx="274" cy="252" r="184" fill="url(#moonFill)" stroke="#000000" stroke-width="22"/>
+  <g clip-path="url(#moonClip)">
+    <ellipse cx="322" cy="148" rx="118" ry="120" fill="url(#moonGlow)"/>
+  </g>
+
+  <!-- Craters -->
+  <g transform="rotate(-18 166 162)">
+    <ellipse cx="166" cy="162" rx="34" ry="48" fill="url(#craterFill)" stroke="#000000" stroke-width="15"/>
+    <ellipse cx="157" cy="151" rx="15" ry="25" fill="#d46bff"/>
+  </g>
+  <g transform="rotate(-14 292 120)">
+    <ellipse cx="292" cy="120" rx="22" ry="29" fill="url(#craterFill)" stroke="#000000" stroke-width="13"/>
+    <ellipse cx="286" cy="112" rx="9" ry="14" fill="#d46bff"/>
+  </g>
+  <g transform="rotate(-18 124 230)">
+    <ellipse cx="124" cy="230" rx="18" ry="24" fill="url(#craterFill)" stroke="#000000" stroke-width="13"/>
+    <ellipse cx="119" cy="224" rx="7" ry="11" fill="#d46bff"/>
+  </g>
+  <g transform="rotate(-18 224 218)">
+    <ellipse cx="224" cy="218" rx="17" ry="22" fill="url(#craterFill)" stroke="#000000" stroke-width="13"/>
+    <ellipse cx="219" cy="212" rx="6" ry="10" fill="#d46bff"/>
+  </g>
+
+  <!-- Bottom-right cloud (in front of the moon) -->
+  <path d="M 204 478
+           C 178 478 164 450 176 424
+           C 160 392 188 356 224 360
+           C 238 326 286 306 322 330
+           C 348 310 394 318 408 352
+           C 438 342 474 364 476 398
+           C 500 418 494 462 462 478 Z"
+        fill="url(#cloudBottomFill)" stroke="#000000" stroke-width="22" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M 470 398 C 458 414 458 438 472 450" fill="none" stroke="#000000" stroke-width="14" stroke-linecap="round"/>
+  <path d="M 228 440 L 262 440" fill="none" stroke="#000000" stroke-width="14" stroke-linecap="round"/>
+  <path d="M 288 440 L 334 440" fill="none" stroke="#000000" stroke-width="14" stroke-linecap="round"/>
+  <path d="M 358 440 L 398 440" fill="none" stroke="#000000" stroke-width="14" stroke-linecap="round"/>
+
+  <!-- Sparkles -->
+  <g stroke="#000000" stroke-width="16" stroke-linecap="round" fill="none">
+    <path d="M 386 42 H 418 M 402 26 V 58"/>
+    <path d="M 445 86 H 469 M 457 74 V 98"/>
+    <path d="M 18 292 H 50 M 34 276 V 308"/>
+    <path d="M 40 404 H 68 M 54 390 V 418"/>
+    <path d="M 108 452 H 140 M 124 436 V 468"/>
+  </g>
+</svg>

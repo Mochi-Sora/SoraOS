@@ -7,6 +7,7 @@ set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 
 find_package(Qt6 6.6 REQUIRED COMPONENTS Core Gui Qml Quick QuickControls2 Concurrent DBus WebSockets)
+find_package(KF6WindowSystem REQUIRED)
 find_package(LayerShellQt REQUIRED)
 
 qt_add_executable(soraos-island
@@ -45,6 +46,7 @@ target_link_libraries(soraos-island PRIVATE
     Qt6::Concurrent
     Qt6::DBus
     Qt6::WebSockets
+    KF6::WindowSystem
     LayerShellQt::Interface
 )
 

@@ -503,8 +503,9 @@ if [[ -f "$layout" ]] \
     && grep -q 'applications:firefox.desktop' "$layout" \
     && grep -q 'applications:org.kde.dolphin.desktop' "$layout" \
     && grep -q 'applications:systemsettings.desktop' "$layout" \
-    && grep -q 'applications:org.kde.konsole.desktop' "$layout"; then
-    note "SoraOS look-and-feel defines the centered dock with default pinned apps"
+    && grep -q 'applications:org.kde.konsole.desktop' "$layout" \
+    && grep -q 'writeConfig("icon", "soraos-moon")' "$layout"; then
+    note "SoraOS look-and-feel defines the centered dock with default pinned apps and Moon launcher icon"
 else
     bad "SoraOS dock layout is missing or not configured"
 fi
@@ -512,6 +513,32 @@ if grep -q 'org.kde.plasma.systemtray' "$layout" 2>/dev/null; then
     bad "dock layout must not include the system tray"
 else
     note "dock layout drops the system tray (notifications live in the island)"
+fi
+if cmp -s branding/soraos-moon.svg packages/soraos-branding/files/usr/share/icons/hicolor/scalable/apps/soraos-moon.svg \
+    && cmp -s branding/soraos-moon.svg packages/soraos-branding/files/usr/share/pixmaps/soraos-moon.svg; then
+    note "Moon launcher icon is installed from the branding source"
+else
+    bad "branding/soraos-moon.svg is missing or not installed in the icon paths"
+fi
+kwinrc="packages/soraos-branding/files/etc/xdg/kwinrc"
+if [[ -f "$kwinrc" ]] \
+    && grep -q '^blurEnabled=true$' "$kwinrc" \
+    && grep -q '^magiclampEnabled=true$' "$kwinrc" \
+    && grep -q '^wobblywindowsEnabled=true$' "$kwinrc" \
+    && grep -q '^Settings=Custom$' "$kwinrc" \
+    && grep -q '^Stiffness=9$' "$kwinrc" \
+    && grep -q '^StopVelocity=0.0005$' "$kwinrc" \
+    && grep -q '^StopAcceleration=0.0005$' "$kwinrc"; then
+    note "KWin defaults enable frozen-glass blur, Magic Lamp, and jelly Wobbly Windows with low stop thresholds"
+else
+    bad "SoraOS kwinrc must enable blur, magic lamp, and smoothly settling wobbly windows"
+fi
+if grep -q 'wobblywindowsEnabled=true' packages/soraos-branding/files/usr/share/plasma/look-and-feel/org.soraos.desktop/contents/defaults \
+    && grep -q 'StopVelocity=0.0005' packages/soraos-branding/files/usr/share/plasma/look-and-feel/org.soraos.desktop/contents/defaults \
+    && grep -q 'AnimationDurationFactor=1' packages/soraos-branding/files/etc/skel/.config/kdeglobals; then
+    note "SoraOS look-and-feel carries the animation and wobbly-window defaults"
+else
+    bad "SoraOS look-and-feel defaults are missing the animation or wobbly-window settings"
 fi
 
 for path in \
@@ -536,10 +563,13 @@ fi
 if grep -q 'layer-shell-qt' packages/soraos-island/PKGBUILD \
     && grep -q 'qt6-websockets' packages/soraos-island/PKGBUILD \
     && grep -q 'qt6-declarative' packages/soraos-island/PKGBUILD \
+    && grep -q 'kwindowsystem' packages/soraos-island/PKGBUILD \
+    && grep -q 'KF6WindowSystem' packages/soraos-island/app/CMakeLists.txt \
+    && grep -q 'enableBlurBehind' packages/soraos-island/app/main.cpp \
     && grep -q '\bLayerShellQt' packages/soraos-island/app/CMakeLists.txt; then
-    note "soraos-island builds as a Qt6 LayerShellQt app"
+    note "soraos-island builds as a Qt6 LayerShellQt app with frozen-glass blur"
 else
-    bad "soraos-island PKGBUILD/CMakeLists is missing the Qt6 LayerShellQt setup"
+    bad "soraos-island PKGBUILD/CMakeLists is missing the Qt6 LayerShellQt or glass setup"
 fi
 if grep -q 'soraos-island' packages/soraos-desktop-meta/PKGBUILD \
     && grep -qx 'soraos-island' iso/packages.x86_64; then

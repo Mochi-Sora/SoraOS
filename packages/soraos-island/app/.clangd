@@ -12,6 +12,7 @@ CompileFlags:
     - -I/usr/include/qt6/QtDBus
     - -I/usr/include/qt6/QtWebSockets
     - -I/usr/include/qt6/QtNetwork
+    - -I/usr/include/KF6/KWindowSystem
     - -I/usr/include/LayerShellQt
 Diagnostics:
   UnusedIncludes: None

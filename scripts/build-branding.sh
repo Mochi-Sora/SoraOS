@@ -20,6 +20,8 @@ install -d "$wall_dir" "$icon_dir" "$pixmap_dir" "$face_dir" \
     "$installer_dir" iso/syslinux
 install -Dm644 branding/sora-mark.svg "$icon_dir/soraos.svg"
 install -Dm644 branding/sora-mark.svg "$pixmap_dir/soraos.svg"
+install -Dm644 branding/soraos-moon.svg "$icon_dir/soraos-moon.svg"
+install -Dm644 branding/soraos-moon.svg "$pixmap_dir/soraos-moon.svg"
 
 rsvg-convert -w 3840 -h 2160 branding/wallpaper.svg -o "$wall_dir/3840x2160.png"
 rsvg-convert -w 1920 -h 1080 branding/wallpaper.svg -o "$wall_dir/1920x1080.png"
