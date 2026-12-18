@@ -306,7 +306,7 @@ sudo pacman -Syu --needed archiso devtools qemu-desktop edk2-ovmf librsvg base-d
   rust nodejs npm python-build python-installer python-wheel python-setuptools \
   webkit2gtk-4.1 gtk3 cmake ninja extra-cmake-modules kcoreaddons kpmcore \
   libpwquality qt6-declarative qt6-svg qt6-tools qt6-translations yaml-cpp \
-  layer-shell-qt qt6-websockets python polkit hicolor-icon-theme
+  layer-shell-qt kwindowsystem qt6-websockets python polkit hicolor-icon-theme
 ```
 
 make deps                   # report what is installed
