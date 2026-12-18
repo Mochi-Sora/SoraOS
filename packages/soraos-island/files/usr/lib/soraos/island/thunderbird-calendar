@@ -16,10 +16,9 @@ import os
 import re
 import sqlite3
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
-
 
 DEFAULT_COLOR = "#7aa2f7"
 MS_PER_DAY = 86_400_000
@@ -54,7 +53,8 @@ def find_profiles(root: Path) -> list[Path]:
     if ini.is_file():
         parser = configparser.ConfigParser()
         try:
-            parser.read(ini, encoding="utf-8", errors="replace")
+            with ini.open(encoding="utf-8", errors="replace") as handle:
+                parser.read_file(handle, source=str(ini))
             for section in parser.sections():
                 if not section.startswith("Profile"):
                     continue
@@ -154,17 +154,17 @@ def expand_occurrences(
         raw_until = rr["UNTIL"]
         try:
             if raw_until.endswith("Z"):
-                dt = datetime.strptime(raw_until, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc)
+                dt = datetime.strptime(raw_until, "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC)
             elif "T" in raw_until:
-                dt = datetime.strptime(raw_until, "%Y%m%dT%H%M%S").replace(tzinfo=timezone.utc)
+                dt = datetime.strptime(raw_until, "%Y%m%dT%H%M%S").replace(tzinfo=UTC)
             else:
-                dt = datetime.strptime(raw_until, "%Y%m%d").replace(tzinfo=timezone.utc)
+                dt = datetime.strptime(raw_until, "%Y%m%d").replace(tzinfo=UTC)
             until_ms = int(dt.timestamp() * 1000)
         except ValueError:
             until_ms = None
 
     duration = max(0, end_ms - start_ms)
-    start_dt = datetime.fromtimestamp(start_ms / 1000, tz=timezone.utc)
+    start_dt = datetime.fromtimestamp(start_ms / 1000, tz=UTC)
     occurrences: list[tuple[int, int]] = []
     cursor = start_dt
     produced = 0
@@ -362,11 +362,11 @@ def main() -> int:
 
     year = args.year
     month = max(1, min(12, args.month))
-    month_start = datetime(year, month, 1, tzinfo=timezone.utc)
+    month_start = datetime(year, month, 1, tzinfo=UTC)
     if month == 12:
-        next_month = datetime(year + 1, 1, 1, tzinfo=timezone.utc)
+        next_month = datetime(year + 1, 1, 1, tzinfo=UTC)
     else:
-        next_month = datetime(year, month + 1, 1, tzinfo=timezone.utc)
+        next_month = datetime(year, month + 1, 1, tzinfo=UTC)
     # Cover the full grid (up to a week on each edge) plus multi-day events.
     range_start = int((month_start - timedelta(days=14)).timestamp() * 1000)
     range_end = int((next_month + timedelta(days=14)).timestamp() * 1000)
@@ -429,6 +429,6 @@ def main() -> int:
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except Exception as exc:  # keep the island alive even on unexpected schema
+    except Exception as exc:  # noqa: BLE001 - keep the island alive on unexpected schemas
         print(json.dumps({"ok": False, "found": False, "error": str(exc), "events": [], "calendars": []}))
         sys.exit(0)
