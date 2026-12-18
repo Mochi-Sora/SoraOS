@@ -114,7 +114,7 @@ never deleted and re-created.
 | `soraos-keyring` | M2a | Public signing key for `[soraos]`, populated by `pacman-key` |
 | `soraos-mirrorlist` | M2a | Hosted and on-medium `[soraos]` server list |
 | `soraos-release` | M2a | `/etc/os-release`, `/etc/issue`, `/etc/lsb-release`, release helpers and hooks |
-| `soraos-branding` | M2a | Wallpapers, look-and-feel (centered dock layout, Moon launcher icon), color scheme, icons, MOTD, skel defaults, and `/etc/xdg/kwinrc` glass/animation defaults |
+| `soraos-branding` | M2a | Wallpapers, look-and-feel (centered dock layout with Application Menu, Moon launcher icon), `soraos-glass` Plasma theme, color scheme, icons, full-bleed avatar, MOTD, skel defaults, and `/etc/xdg/kwinrc`/`plasmarc` glass/animation defaults |
 | `soraos-defaults` | M3 | Installed-system system defaults; owns `HOOKS` in `/etc/mkinitcpio.conf.d/` |
 | `soraos-desktop-meta` | M2a | Plasma, KDE applications, products, networking, audio, and graphics dependencies |
 | `sora-agent` | M2b | SoraAgent runtime, `sora`, `sora-gateway`, and `sora-memory` |

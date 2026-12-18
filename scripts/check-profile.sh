@@ -497,7 +497,8 @@ fi
 echo "== dock and island =="
 layout="packages/soraos-branding/files/usr/share/plasma/look-and-feel/org.soraos.desktop/contents/layouts/org.kde.plasma.desktop-layout.js"
 if [[ -f "$layout" ]] \
-    && grep -q 'org.kde.plasma.kickoff' "$layout" \
+    && grep -q 'org.kde.plasma.kicker' "$layout" \
+    && ! grep -q 'org.kde.plasma.kickoff' "$layout" \
     && grep -q 'org.kde.plasma.icontasks' "$layout" \
     && grep -q 'lengthMode = "fit"' "$layout" \
     && grep -q 'applications:firefox.desktop' "$layout" \
@@ -505,7 +506,7 @@ if [[ -f "$layout" ]] \
     && grep -q 'applications:systemsettings.desktop' "$layout" \
     && grep -q 'applications:org.kde.konsole.desktop' "$layout" \
     && grep -q 'writeConfig("icon", "soraos-moon")' "$layout"; then
-    note "SoraOS look-and-feel defines the centered dock with default pinned apps and Moon launcher icon"
+    note "SoraOS look-and-feel defines the centered dock with the Application Menu (Kicker), default pinned apps, and Moon launcher icon"
 else
     bad "SoraOS dock layout is missing or not configured"
 fi
@@ -519,6 +520,25 @@ if cmp -s branding/soraos-moon.svg packages/soraos-branding/files/usr/share/icon
     note "Moon launcher icon is installed from the branding source"
 else
     bad "branding/soraos-moon.svg is missing or not installed in the icon paths"
+fi
+if [[ -f branding/sora-face.svg ]] \
+    && grep -q 'branding/sora-face.svg -o "$face_dir/.face.icon"' scripts/build-branding.sh \
+    && [[ -s packages/soraos-branding/files/etc/skel/.face.icon ]]; then
+    note "full-bleed SoraOS avatar source renders .face.icon without transparent margins"
+else
+    bad "branding/sora-face.svg must render .face.icon as a full-bleed avatar"
+fi
+glass_theme="packages/soraos-branding/files/usr/share/plasma/desktoptheme/soraos-glass"
+if [[ -f "$glass_theme/metadata.json" ]] \
+    && grep -q '^FallbackTheme=default$' "$glass_theme/plasmarc" \
+    && grep -q 'opacity:0.42' "$glass_theme/translucent/widgets/panel-background.svg" \
+    && ! grep -q 'opacity:0.85' "$glass_theme/translucent/widgets/panel-background.svg" \
+    && grep -q '^name=soraos-glass$' packages/soraos-branding/files/etc/xdg/plasmarc \
+    && grep -q '^name=soraos-glass$' packages/soraos-branding/files/etc/skel/.config/plasmarc \
+    && grep -q '^name=soraos-glass$' packages/soraos-branding/files/usr/share/plasma/look-and-feel/org.soraos.desktop/contents/defaults; then
+    note "soraos-glass Plasma theme provides the translucent frozen-glass dock background"
+else
+    bad "soraos-glass Plasma theme is missing or not selected as the default theme"
 fi
 kwinrc="packages/soraos-branding/files/etc/xdg/kwinrc"
 if [[ -f "$kwinrc" ]] \
@@ -566,8 +586,9 @@ if grep -q 'layer-shell-qt' packages/soraos-island/PKGBUILD \
     && grep -q 'kwindowsystem' packages/soraos-island/PKGBUILD \
     && grep -q 'KF6WindowSystem' packages/soraos-island/app/CMakeLists.txt \
     && grep -q 'enableBlurBehind' packages/soraos-island/app/main.cpp \
+    && grep -q '#8C182233' packages/soraos-island/app/qml/IslandPanel.qml \
     && grep -q '\bLayerShellQt' packages/soraos-island/app/CMakeLists.txt; then
-    note "soraos-island builds as a Qt6 LayerShellQt app with frozen-glass blur"
+    note "soraos-island builds as a Qt6 LayerShellQt app with frozen-glass blur and translucent panel"
 else
     bad "soraos-island PKGBUILD/CMakeLists is missing the Qt6 LayerShellQt or glass setup"
 fi

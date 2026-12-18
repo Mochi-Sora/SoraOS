@@ -13,7 +13,7 @@ panel.floating = true
 panel.hiding = "none"
 panel.opacity = "translucent"
 
-var launcher = panel.addWidget("org.kde.plasma.kickoff")
+var launcher = panel.addWidget("org.kde.plasma.kicker")
 launcher.currentConfigGroup = ["Shortcuts"]
 launcher.writeConfig("global", "Alt+F1")
 launcher.currentConfigGroup = ["General"]

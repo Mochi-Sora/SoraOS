@@ -10,7 +10,7 @@ AccentColor=122,162,247
 Theme=breeze-dark
 
 [plasmarc][Theme]
-name=default
+name=soraos-glass
 
 [Wallpaper]
 Image=SoraOS

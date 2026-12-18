@@ -170,14 +170,18 @@
 - The desktop shell replaces the default panel with a centered, floating bottom
   dock and adds the SoraOS Dynamic Island:
   - `soraos-branding` 0.2.0 ships a Plasma look-and-feel layout with the
-    application launcher on the far left and an icons-only task manager whose
-    default pinned apps are Firefox, Dolphin, System Settings, and Konsole.
-    The launcher uses the purple Moon icon (`soraos-moon`). There is no system
-    tray. The layout applies only to fresh Plasma profiles, so existing user
-    layouts are left untouched.
-  - The dock uses Plasma's translucent panel with KWin backdrop blur and extra
-    frost noise, so both the dock and the island share a frozen-glass surface.
-    `/etc/xdg/kwinrc` also enables KWin's Magic Lamp minimize animation and
+    classic **Application Menu** (Kicker) on the far left and an icons-only task
+    manager whose default pinned apps are Firefox, Dolphin, System Settings,
+    and Konsole. The launcher uses the purple Moon icon (`soraos-moon`). There
+    is no system tray. The layout applies only to fresh Plasma profiles, so
+    existing user layouts are left untouched.
+  - `soraos-glass` is a Breeze-derived Plasma theme whose translucent panel
+    background lowers the tint to 42% (with a light top rim) so the KWin blur
+    and frost noise actually show through as frozen glass; `/etc/xdg/plasmarc`
+    and the look-and-feel defaults select it. The full-bleed `sora-face.svg`
+    renders `.face.icon` without transparent margins so circular user avatars
+    in the menu header have no white gaps on the four sides.
+  - `/etc/xdg/kwinrc` also enables KWin's Magic Lamp minimize animation and
     Wobbly Windows with custom jelly parameters. The Wobbly Windows stop
     thresholds are lowered to `0.0005` so a slowly returning window keeps its
     spring settle all the way to rest instead of snapping back to square.
@@ -186,9 +190,10 @@
     on hover (click to pin), shows the clock in its header on every tab, and
     has an optional auto-hide-when-idle setting. It registers as the
     `org.freedesktop.Notifications` D-Bus server, so notifications become
-    in-island toasts and stay in the bell list. Its translucent panel asks KWin
-    for blur-behind and background contrast through KWindowEffects, giving it
-    the same frozen-glass material as the dock.
+    in-island toasts and stay in the bell list. Its translucent panel (about
+    35–55% dark tint with a top sheen and icy rim) asks KWin for blur-behind and
+    background contrast through KWindowEffects, giving it the same
+    frozen-glass material as the dock.
   - Island tabs: **Now Playing** (MPRIS2 music and video with art, progress,
     seek, transport controls, and player switching), **Calendar** (month grid
     and selected-day events from local Thunderbird calendars, read-only,

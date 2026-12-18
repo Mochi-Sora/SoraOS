@@ -6,12 +6,12 @@ Rectangle {
 
     radius: expanded ? 26 : 19
     gradient: Gradient {
-        GradientStop { position: 0.0; color: "#B8162132" }
-        GradientStop { position: 0.55; color: "#A60b111c" }
-        GradientStop { position: 1.0; color: "#99080c14" }
+        GradientStop { position: 0.0; color: "#8C182233" }
+        GradientStop { position: 0.55; color: "#73101724" }
+        GradientStop { position: 1.0; color: "#590a0e16" }
     }
     border.width: 1
-    border.color: expanded ? "#668bb3ff" : "#557aa2f7"
+    border.color: expanded ? "#8ca9c7ff" : "#739ebfff"
 
     Behavior on radius { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
@@ -27,7 +27,7 @@ Rectangle {
         radius: parent.radius
         opacity: panel.expanded ? 0.55 : 0.4
         gradient: Gradient {
-            GradientStop { position: 0.0; color: "#30ffffff" }
+            GradientStop { position: 0.0; color: "#38ffffff" }
             GradientStop { position: 1.0; color: "#00ffffff" }
         }
         Behavior on opacity { NumberAnimation { duration: 160 } }

@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Authors": [
+            {
+                "Name": "SoraOS"
+            }
+        ],
+        "Description": "SoraOS frozen-glass Plasma theme based on Breeze",
+        "Id": "soraos-glass",
+        "License": "AGPL-3.0-only",
+        "Name": "SoraOS Glass",
+        "Version": "1.0"
+    },
+    "X-Plasma-API": "5.0"
+}

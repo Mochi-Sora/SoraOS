@@ -26,7 +26,7 @@ install -Dm644 branding/soraos-moon.svg "$pixmap_dir/soraos-moon.svg"
 rsvg-convert -w 3840 -h 2160 branding/wallpaper.svg -o "$wall_dir/3840x2160.png"
 rsvg-convert -w 1920 -h 1080 branding/wallpaper.svg -o "$wall_dir/1920x1080.png"
 rsvg-convert -w 640  -h 480  branding/splash.svg    -o iso/syslinux/splash.png
-rsvg-convert -w 256  -h 256  branding/sora-mark.svg -o "$face_dir/.face.icon"
+rsvg-convert -w 256  -h 256 branding/sora-face.svg -o "$face_dir/.face.icon"
 
 # Calamares branding. The installer uses the same mark, palette, and wallpaper
 # as the live desktop.

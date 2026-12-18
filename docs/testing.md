@@ -225,14 +225,17 @@ the keyrings), so sync databases must be fetched before repository queries.
 ### Dock and dynamic island
 
 - [ ] The bottom panel is a centered, floating dock with no system tray, pager, or clock.
-- [ ] The application launcher is on the far left of the dock and uses the purple
+- [ ] The far-left dock button is the classic **Application Menu** (Kicker, a
+      multi-column category menu, not the Kickoff launcher) and uses the purple
       Moon icon; Firefox, Dolphin, System Settings, and Konsole are pinned to its right.
+- [ ] Opening the menu shows the SoraOS user avatar as a clean circle with no white
+      crescents or gaps on the four sides (the full-bleed `.face.icon`).
 - [ ] Launching, switching, and pinning/unpinning apps works through the icons-only
       task manager.
 - [ ] The dock has a frozen-glass look: the wallpaper shows through the blurred,
-      noise-frosted translucent panel; windows behind it are blurred while moving
-      across it (`kreadconfig6 --file ~/.config/kwinrc --group Plugins --key blurEnabled`
-      and the `[Effect-blur]` values from `/etc/xdg/kwinrc` are active).
+      noise-frosted translucent `soraos-glass` panel (about 42% dark tint) instead
+      of an opaque dark bar (`kreadconfig6 --file ~/.config/kwinrc --group Plugins
+      --key blurEnabled` is `true`, and `~/.config/plasmarc` names `soraos-glass`).
 - [ ] An always-visible compact island pill sits at the top center of the primary
       display, uses the same blurred frozen-glass material, and expands on hover;
       clicking pins it open and moving the pointer away collapses it (or hides it
@@ -455,9 +458,10 @@ base and desktop from the network; the live medium only carries the signed
       packages.
 - [ ] SoraDesk opens and connects to the local bridge. SoraAgent commands work.
 - [ ] The SoraOS look-and-feel and color scheme are selected for the new user.
-- [ ] A fresh user profile gets the centered floating dock (no system tray) with
-      the purple Moon launcher icon and Firefox, Dolphin, System Settings, and Konsole
-      pinned; an existing user's Plasma layout is not rewritten.
+- [ ] A fresh user profile gets the centered floating frozen-glass dock (no system
+      tray) with the classic Application Menu (Kicker), purple Moon launcher icon, and
+      Firefox, Dolphin, System Settings, and Konsole pinned; an existing user's Plasma
+      layout is not rewritten.
 - [ ] The dock and island show the frozen-glass backdrop blur, and Wobbly Windows
       settle without snapping back (defaults from `/etc/xdg/kwinrc`).
 - [ ] `soraos-island` starts on login, owns `org.freedesktop.Notifications`, and
@@ -539,7 +543,9 @@ base and desktop from the network; the live medium only carries the signed
 | Installed greeter uses the default Plasma wallpaper | `soraos-branding` 0.2.0 (with `/etc/plasmalogin.conf`) was not installed; verify the on-medium repo and package version |
 | `hostname` command not found on the target | the target package set is missing `inetutils` |
 | Dock is not centered or the old panel/tray is still there | the layout only applies to fresh Plasma profiles; remove or back up `~/.config/plasma-org.kde.plasma.desktop-appletsrc` and log in again, or test as a new user |
-| Launcher still shows the old Start icon | existing Plasma profiles keep their saved Kickoff config; set the launcher icon to `soraos-moon` in its settings or test a fresh profile |
+| Launcher still shows the old Start icon or the old Kickoff popup | existing Plasma profiles keep their saved widget/config; the dock layout only applies to fresh profiles. Set the icon to `soraos-moon` or test a fresh profile |
+| Menu header avatar has white wedges on its sides | `~/.face.icon` is the old rounded-tile icon with transparent margins; reinstall `soraos-branding` or copy `/etc/skel/.face.icon` to `~/.face.icon` |
+| Dock is still nearly opaque | the `soraos-glass` Plasma theme is not active; check `~/.config/plasmarc` `[Theme] name=soraos-glass` and `plasma-apply-desktoptheme soraos-glass` |
 | Dock or island looks opaque and has no blur | KWin's Blur effect is off or a user `~/.config/kwinrc` overrides `/etc/xdg/kwinrc`; enable **Blur** in Desktop Effects, remove the `blurEnabled` override, and relogin. The island also needs a compositor with backdrop blur support |
 | Wobbly Windows snap back instead of settling | `/etc/xdg/kwinrc` must set `Settings=Custom` and `StopVelocity=0.0005`/`StopAcceleration=0.0005`; a user `~/.config/kwinrc` with the default Auto preset (thresholds 0.5) overrides it. Remove the override and restart KWin |
 | Wobbly Windows or Magic Lamp are not active | check `kwinrc` `[Plugins]` has `wobblywindowsEnabled=true` and `magiclampEnabled=true` and that compositing is enabled; System Settings > Desktop Effects lists both |
