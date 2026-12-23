@@ -116,7 +116,7 @@
 
 ### What M2b adds
 
-> The package definitions now build `sora-agent` 0.5.4, `sora-desk` 0.3.1, and
+> The package definitions now build `sora-agent` 0.5.5, `sora-desk` 0.3.1, and
 > `sora-desk-bridge` 0.3.1. The versions below are the original M2b integration
 > snapshot.
 
@@ -224,11 +224,13 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users and ships the AGPL-3.0 license text; `soraos-branding` 0.2.0 adds the
   SoraOS greeter wallpaper for the installed Plasma Login Manager.
-- `sora-agent` is updated to 0.5.4, which requires Python 3.11 or newer and
+- `sora-agent` is updated to 0.5.5, which requires Python 3.11 or newer and
   includes parallel delegation, the soft memory-recall policy, the memory
-  retrieval improvements, and the one-line installer Python provisioning fixes,
-  with `sora-desk` and `sora-desk-bridge` now at 0.3.1 (0.3.0 in the validated M3
-  image). The M2b section records the original 0.4.1/0.2.6 integration.
+  retrieval improvements, the one-line installer Python provisioning fixes, and
+  the v0.5.5 installer, setup, memory, protocol, and runtime fixes, with
+  `sora-desk` and `sora-desk-bridge` now at 0.3.1 (0.5.4 and 0.3.0 in the
+  validated M3 image). The M2b section records the original 0.4.1/0.2.6
+  integration.
 
 ### Known limitations in M3
 
