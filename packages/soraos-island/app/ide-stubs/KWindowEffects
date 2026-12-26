@@ -1,0 +1,15 @@
+#pragma once
+// clangd-only stub for kwindowsystem's <KWindowEffects> header.
+// The real header is only installed on Linux (SoraOS target); this stub lets
+// clangd type-check main.cpp on macOS. Keep in sync with kwindowsystem 6.
+
+#include <QRegion>
+#include <QWindow>
+
+class KWindowEffects
+{
+public:
+    static void enableBlurBehind(QWindow *window, bool enable = true, const QRegion &region = QRegion());
+    static void enableBackgroundContrast(QWindow *window, bool enable = true, qreal contrast = 1, qreal intensity = 1,
+                                         qreal saturation = 1, const QRegion &region = QRegion());
+};

@@ -1,0 +1,14 @@
+#pragma once
+// clangd-only stub for layer-shell-qt's <LayerShellQt/Shell> header.
+// The real header is only installed on Linux (SoraOS target); this stub lets
+// clangd type-check main.cpp on macOS. Keep in sync with layer-shell-qt 6.
+
+namespace LayerShellQt {
+
+class Shell
+{
+public:
+    static void useLayerShell();
+};
+
+} // namespace LayerShellQt

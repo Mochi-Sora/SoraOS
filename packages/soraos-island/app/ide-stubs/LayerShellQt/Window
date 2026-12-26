@@ -1,0 +1,50 @@
+#pragma once
+// clangd-only stub for layer-shell-qt's <LayerShellQt/Window> header.
+// The real header is only installed on Linux (SoraOS target); this stub lets
+// clangd type-check main.cpp on macOS. Keep in sync with layer-shell-qt 6.
+
+#include <QFlags>
+#include <QMargins>
+#include <QScreen>
+#include <QString>
+#include <QWindow>
+
+namespace LayerShellQt {
+
+class Window
+{
+public:
+    enum Anchor {
+        AnchorNone = 0,
+        AnchorTop = 1,
+        AnchorBottom = 2,
+        AnchorLeft = 4,
+        AnchorRight = 8,
+    };
+    Q_DECLARE_FLAGS(Anchors, Anchor)
+
+    enum Layer {
+        LayerBackground,
+        LayerBottom,
+        LayerTop,
+        LayerOverlay,
+    };
+
+    enum KeyboardInteractivity {
+        KeyboardInteractivityNone,
+        KeyboardInteractivityExclusive,
+        KeyboardInteractivityOnDemand,
+    };
+
+    static Window *get(QWindow *window);
+
+    void setAnchors(Anchors anchors);
+    void setExclusiveZone(int32_t zone);
+    void setMargins(const QMargins &margins);
+    void setKeyboardInteractivity(KeyboardInteractivity interactivity);
+    void setLayer(Layer layer);
+    void setScope(const QString &scope);
+    void setScreen(QScreen *screen);
+};
+
+} // namespace LayerShellQt

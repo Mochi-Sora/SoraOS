@@ -1,7 +1,14 @@
+# clangd configuration for the soraos-island app.
+#
+# The package targets Arch Linux/SoraOS (see CMakeLists.txt and ../PKGBUILD),
+# where Qt 6, KF6WindowSystem and LayerShellQt headers live under /usr/include.
+# On macOS development machines the Homebrew Qt headers below are used instead;
+# clang ignores include and framework paths that do not exist on the host.
 CompileFlags:
   Add:
     - -std=c++20
     - -fPIC
+    # Linux target: qt6-base, qt6-declarative, qt6-websockets, kwindowsystem, layer-shell-qt
     - -I/usr/include/qt6
     - -I/usr/include/qt6/QtCore
     - -I/usr/include/qt6/QtGui
@@ -14,5 +21,25 @@ CompileFlags:
     - -I/usr/include/qt6/QtNetwork
     - -I/usr/include/KF6/KWindowSystem
     - -I/usr/include/LayerShellQt
+    # macOS: Homebrew qtbase, qtdeclarative and qtwebsockets.
+    # -F is required because Homebrew's include/QtCore/*.h forwarding headers
+    # reach the real headers via include_next from the framework.
+    - -F/opt/homebrew/opt/qtbase/lib
+    - -F/opt/homebrew/opt/qtdeclarative/lib
+    - -F/opt/homebrew/opt/qtwebsockets/lib
+    - -I/opt/homebrew/opt/qtbase/include
+    - -I/opt/homebrew/opt/qtbase/include/QtCore
+    - -I/opt/homebrew/opt/qtbase/include/QtGui
+    - -I/opt/homebrew/opt/qtbase/include/QtNetwork
+    - -I/opt/homebrew/opt/qtbase/include/QtDBus
+    - -I/opt/homebrew/opt/qtbase/include/QtConcurrent
+    - -I/opt/homebrew/opt/qtdeclarative/include
+    - -I/opt/homebrew/opt/qtdeclarative/include/QtQml
+    - -I/opt/homebrew/opt/qtdeclarative/include/QtQuick
+    - -I/opt/homebrew/opt/qtdeclarative/include/QtQuickControls2
+    - -I/opt/homebrew/opt/qtwebsockets/include
+    - -I/opt/homebrew/opt/qtwebsockets/include/QtWebSockets
+    # Stubs for the Linux-only KF6/LayerShellQt headers (see ide-stubs/README.md).
+    - -Iide-stubs
 Diagnostics:
   UnusedIncludes: None

@@ -340,6 +340,12 @@ sudo mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host
 
 Files written there appear in `out/share` on the host and vice versa.
 
+The island sources can also be edited on macOS without a Linux Qt stack. With Homebrew Qt
+(`brew install qtbase qtdeclarative qtwebsockets`), clangd resolves the Qt headers through the
+macOS include paths in `packages/soraos-island/app/.clangd`. The Linux-only KF6WindowSystem and
+layer-shell-qt headers are stubbed in `packages/soraos-island/app/ide-stubs/` for the editor
+only; the stubs are not referenced by `CMakeLists.txt` and are never built.
+
 `make run-install` creates `out/install-test.qcow2` (32 GiB, if missing) and
 boots the ISO with it attached as a virtio disk, so the Calamares installer
 can be exercised without touching a real disk. Override `DISK=/path` to use a
