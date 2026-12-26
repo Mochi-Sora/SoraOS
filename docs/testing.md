@@ -187,11 +187,11 @@ the keyrings), so sync databases must be fetched before repository queries.
 
 ### SoraAgent and the bridge
 
-- [ ] `sora --version` prints `sora-agent 0.5.5`.
+- [ ] `sora --version` prints `sora-agent 0.5.6`.
 - [ ] `python -c "import sys; print(sys.version_info >= (3, 11))"` prints `True`.
 - [ ] `sora --help` starts without an import error.
 - [ ] `sora-memory --help` and `sora-gateway --help` start without an import error.
-- [ ] `sora-desktop --version` prints `sora-desktop 0.3.1`.
+- [ ] `sora-desktop --version` prints `sora-desktop 0.3.2`.
 - [ ] `sora-desktop start` prints a `ws://127.0.0.1:18791` endpoint.
 - [ ] `sora-desktop status` reports `running` with a pid, log, and devices count.
 - [ ] `sora-desktop logs --tail 20 --no-follow` shows no traceback.
@@ -257,8 +257,8 @@ the keyrings), so sync databases must be fetched before repository queries.
       shows the month grid and events (or a graceful "not found" state); revoking
       access in settings restores the consent prompt.
 - [ ] **SoraAgent**: with a local SoraDesk profile, the island auto-connects on login,
-      lists sessions, streams a reply, shows approvals, uploads an attachment, and
-      starts a new chat without a session id.
+      loads the unified conversation, streams a reply, shows approvals, uploads an
+      attachment, and has no session picker.
 - [ ] **SoraAgent over SSH**: with an SSH profile from SoraDesk (`mode: ssh`), the island
       opens the tunnel on login and connects; the pairing command appears when
       approval is needed.

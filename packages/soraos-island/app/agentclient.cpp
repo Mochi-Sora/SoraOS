@@ -179,10 +179,6 @@ AgentClient::AgentClient(IslandSettings *settings, QObject *parent)
         }
     });
 
-    m_sessionRefreshTimer.setSingleShot(true);
-    m_sessionRefreshTimer.setInterval(400);
-    connect(&m_sessionRefreshTimer, &QTimer::timeout, this, &AgentClient::refreshSessions);
-
     connect(m_settings, &IslandSettings::profileIdChanged, this, [this]() {
         if (m_updatingProfile) {
             return;
@@ -356,14 +352,10 @@ void AgentClient::loadProfiles()
     }
     m_selectedProfileId = chosen->id;
     if (m_selectedProfileId != previous) {
-        m_currentSessionId.clear();
         m_messages.clear();
-        m_sessions.clear();
         m_approvals.clear();
         m_pendingAttachments.clear();
-        emit currentSessionChanged();
         emit messagesChanged();
-        emit sessionsChanged();
         emit approvalsChanged();
         emit pendingAttachmentsChanged();
     }
@@ -438,9 +430,7 @@ void AgentClient::selectProfile(const QString &profileId)
     m_manualDisconnect = false;
     stopTransport();
     m_socket.close();
-    m_currentSessionId.clear();
     m_messages.clear();
-    m_sessions.clear();
     m_approvals.clear();
     m_pendingAttachments.clear();
     m_chatError.clear();
@@ -448,12 +438,9 @@ void AgentClient::selectProfile(const QString &profileId)
     m_busy = false;
     m_uploading = false;
     m_currentTurnId.clear();
-    m_userCreatedNewChat = false;
     m_reconnectAttempt = 0;
     emit profilesChanged();
-    emit currentSessionChanged();
     emit messagesChanged();
-    emit sessionsChanged();
     emit approvalsChanged();
     emit pendingAttachmentsChanged();
     emit chatStateChanged();
@@ -889,7 +876,7 @@ void AgentClient::sendHello()
         QStringLiteral("core.hello"), QStringLiteral("core.ping"), QStringLiteral("core.cancel"),
         QStringLiteral("core.resume"), QStringLiteral("core.update"), QStringLiteral("chat.send"),
         QStringLiteral("chat.streaming"), QStringLiteral("chat.approvals"),
-        QStringLiteral("sessions.list"), QStringLiteral("sessions.history"),
+        QStringLiteral("chat.history"),
         QStringLiteral("memory.stats"), QStringLiteral("calendar.list"),
         QStringLiteral("specialists.list"), QStringLiteral("media.upload"),
         QStringLiteral("media.fetch"),
@@ -966,7 +953,7 @@ void AgentClient::handleHelloResult(bool ok, const QJsonValue &result, const QJs
         }
         setConnectionState(QStringLiteral("connected"), detail);
         m_pingTimer.start();
-        refreshSessions();
+        loadHistory();
     } else {
         const QString detail = m_pairingCode.isEmpty()
             ? QStringLiteral("Pairing with SoraAgent is required")
@@ -1037,7 +1024,7 @@ QString AgentClient::attachmentPreview(const QString &attachmentId) const
     return m_attachmentPreviews.value(attachmentId);
 }
 
-void AgentClient::fetchAttachmentPreview(const QString &sessionId, const QVariantMap &attachment)
+void AgentClient::fetchAttachmentPreview(const QVariantMap &attachment)
 {
     const QString id = attachment.value(QStringLiteral("attachment_id")).toString();
     const QString kind = attachment.value(QStringLiteral("kind")).toString();
@@ -1057,7 +1044,6 @@ void AgentClient::fetchAttachmentPreview(const QString &sessionId, const QVarian
         return;
     }
     QJsonObject params;
-    params.insert(QStringLiteral("session_id"), sessionId);
     params.insert(QStringLiteral("attachment_id"), id);
     sendRequest(QStringLiteral("media.fetch"), params,
                 [this, id, cached](bool ok, const QJsonValue &result, const QJsonObject &) {
@@ -1109,8 +1095,6 @@ int AgentClient::lastAssistantMessageIndex(const QString &turnId) const
 
 void AgentClient::applyHistoryResult(const QJsonObject &result)
 {
-    const QString sessionId = result.value(QStringLiteral("session_id")).toString(m_currentSessionId);
-    m_currentSessionId = sessionId;
     m_messages.clear();
     m_approvals.clear();
     m_currentTurnId.clear();
@@ -1146,92 +1130,30 @@ void AgentClient::applyHistoryResult(const QJsonObject &result)
         message.insert(QStringLiteral("attachments"), attachments);
         m_messages.append(message);
         for (const QVariant &attachment : attachments) {
-            fetchAttachmentPreview(sessionId, attachment.toMap());
+            fetchAttachmentPreview(attachment.toMap());
         }
     }
-    emit currentSessionChanged();
     emit messagesChanged();
     emit approvalsChanged();
     emit chatStateChanged();
     emit chatErrorChanged();
 }
 
-void AgentClient::refreshSessions()
+void AgentClient::loadHistory()
 {
     if (m_connectionState != QLatin1String("connected") || !m_paired) {
         return;
     }
-    sendRequest(QStringLiteral("sessions.list"),
-                QJsonObject{{QStringLiteral("limit"), 50}},
-                [this](bool ok, const QJsonValue &result, const QJsonObject &) {
-                    if (!ok || !result.isObject()) {
-                        return;
-                    }
-                    const QJsonArray array = result.toObject().value(QStringLiteral("sessions")).toArray();
-                    QVariantList sessions;
-                    for (const QJsonValue &value : array) {
-                        if (!value.isObject()) {
-                            continue;
-                        }
-                        const QJsonObject obj = value.toObject();
-                        QVariantMap item;
-                        item.insert(QStringLiteral("id"), obj.value(QStringLiteral("id")).toString());
-                        item.insert(QStringLiteral("title"), obj.value(QStringLiteral("title")).toString());
-                        item.insert(QStringLiteral("updatedAt"), obj.value(QStringLiteral("updated_at")).toVariant().toLongLong());
-                        item.insert(QStringLiteral("messageCount"), obj.value(QStringLiteral("message_count")).toInt());
-                        sessions.append(item);
-                    }
-                    m_sessions = sessions;
-                    emit sessionsChanged();
-                    if (m_currentSessionId.isEmpty() && !m_userCreatedNewChat && !m_sessions.isEmpty()) {
-                        const QString id = m_sessions.constFirst().toMap().value(QStringLiteral("id")).toString();
-                        if (!id.isEmpty()) {
-                            openSession(id);
-                        }
-                    }
-                }, 20000);
-}
-
-void AgentClient::openSession(const QString &sessionId)
-{
-    if (sessionId.isEmpty()) {
-        return;
-    }
-    m_currentSessionId = sessionId;
-    m_userCreatedNewChat = false;
-    emit currentSessionChanged();
-    if (m_connectionState != QLatin1String("connected") || !m_paired) {
-        return;
-    }
-    setChatError(QString());
-    QJsonObject params;
-    params.insert(QStringLiteral("session_id"), sessionId);
-    params.insert(QStringLiteral("limit"), 100);
-    sendRequest(QStringLiteral("sessions.history"), params,
+    sendRequest(QStringLiteral("chat.history"),
+                QJsonObject{{QStringLiteral("limit"), 100}},
                 [this](bool ok, const QJsonValue &result, const QJsonObject &error) {
                     if (!ok || !result.isObject()) {
-                        setChatError(error.value(QStringLiteral("message")).toString(QStringLiteral("Could not load session")));
+                        setChatError(error.value(QStringLiteral("message")).toString(
+                            QStringLiteral("Could not load the conversation")));
                         return;
                     }
                     applyHistoryResult(result.toObject());
                 }, 30000);
-}
-
-void AgentClient::newSession()
-{
-    m_currentSessionId.clear();
-    m_userCreatedNewChat = true;
-    m_messages.clear();
-    m_approvals.clear();
-    m_currentTurnId.clear();
-    m_busy = false;
-    m_uploading = false;
-    m_progressText.clear();
-    setChatError(QString());
-    emit currentSessionChanged();
-    emit messagesChanged();
-    emit approvalsChanged();
-    emit chatStateChanged();
 }
 
 void AgentClient::sendMessage(const QString &text)
@@ -1253,8 +1175,6 @@ void AgentClient::sendMessage(const QString &text)
         return;
     }
     QJsonObject params;
-    params.insert(QStringLiteral("session_id"),
-                  m_currentSessionId.isEmpty() ? QJsonValue(QJsonValue::Null) : QJsonValue(m_currentSessionId));
     params.insert(QStringLiteral("text"), trimmed);
     if (!m_pendingAttachments.isEmpty()) {
         QJsonArray ids;
@@ -1278,20 +1198,13 @@ void AgentClient::sendMessage(const QString &text)
                         return;
                     }
                     const QJsonObject obj = result.toObject();
-                    const QString sessionId = obj.value(QStringLiteral("session_id")).toString();
                     const QString turnId = obj.value(QStringLiteral("turn_id")).toString();
-                    if (!sessionId.isEmpty() && sessionId != m_currentSessionId) {
-                        m_currentSessionId = sessionId;
-                        m_userCreatedNewChat = false;
-                        emit currentSessionChanged();
-                    }
                     m_currentTurnId = turnId;
                     m_busy = true;
                     m_progressText.clear();
                     m_pendingAttachments.clear();
                     emit pendingAttachmentsChanged();
                     emit chatStateChanged();
-                    m_sessionRefreshTimer.start();
                 }, 30000);
 }
 
@@ -1301,7 +1214,6 @@ void AgentClient::interrupt()
         return;
     }
     QJsonObject params;
-    params.insert(QStringLiteral("session_id"), m_currentSessionId);
     params.insert(QStringLiteral("turn_id"), m_currentTurnId);
     sendRequest(QStringLiteral("chat.interrupt"), params,
                 [this](bool ok, const QJsonValue &, const QJsonObject &error) {
@@ -1448,10 +1360,6 @@ void AgentClient::copyText(const QString &text)
 
 void AgentClient::appendReasoningDelta(const QJsonObject &event)
 {
-    const QString sessionId = event.value(QStringLiteral("session_id")).toString();
-    if (!m_currentSessionId.isEmpty() && sessionId != m_currentSessionId) {
-        return;
-    }
     const QString messageId = event.value(QStringLiteral("message_id")).toString();
     int index = messageIndex(messageId);
     if (index < 0) {
@@ -1486,10 +1394,6 @@ void AgentClient::appendReasoningDelta(const QJsonObject &event)
 
 void AgentClient::endReasoning(const QJsonObject &event)
 {
-    const QString sessionId = event.value(QStringLiteral("session_id")).toString();
-    if (!m_currentSessionId.isEmpty() && sessionId != m_currentSessionId) {
-        return;
-    }
     const int index = messageIndex(event.value(QStringLiteral("message_id")).toString());
     if (index < 0) {
         return;
@@ -1508,10 +1412,6 @@ void AgentClient::endReasoning(const QJsonObject &event)
 
 void AgentClient::appendOrUpdateTool(const QJsonObject &event)
 {
-    const QString sessionId = event.value(QStringLiteral("session_id")).toString();
-    if (!m_currentSessionId.isEmpty() && sessionId != m_currentSessionId) {
-        return;
-    }
     const QString turnId = event.value(QStringLiteral("turn_id")).toString();
     int index = lastAssistantMessageIndex(turnId);
     const QString toolCallId = event.value(QStringLiteral("tool_call_id")).toString();
@@ -1594,21 +1494,7 @@ void AgentClient::handleEvent(const QJsonObject &frame)
                            event.value(QStringLiteral("message")).toString(QStringLiteral("Unauthorized")));
         return;
     }
-    if (type == QLatin1String("sessions.updated")) {
-        if (!m_sessionRefreshTimer.isActive()) {
-            m_sessionRefreshTimer.start();
-        }
-        return;
-    }
     if (type == QLatin1String("chat.message")) {
-        const QString sessionId = event.value(QStringLiteral("session_id")).toString();
-        if (m_currentSessionId.isEmpty()) {
-            m_currentSessionId = sessionId;
-            emit currentSessionChanged();
-        }
-        if (sessionId != m_currentSessionId) {
-            return;
-        }
         const QString messageId = event.value(QStringLiteral("message_id")).toString();
         const QString role = event.value(QStringLiteral("role")).toString(QStringLiteral("assistant"));
         const QString text = event.value(QStringLiteral("text")).toString();
@@ -1649,16 +1535,12 @@ void AgentClient::handleEvent(const QJsonObject &frame)
         }
         m_messages[index] = message;
         for (const QVariant &attachment : attachments) {
-            fetchAttachmentPreview(sessionId, attachment.toMap());
+            fetchAttachmentPreview(attachment.toMap());
         }
         emit messagesChanged();
         return;
     }
     if (type == QLatin1String("chat.delta")) {
-        const QString sessionId = event.value(QStringLiteral("session_id")).toString();
-        if (!m_currentSessionId.isEmpty() && sessionId != m_currentSessionId) {
-            return;
-        }
         const QString messageId = event.value(QStringLiteral("message_id")).toString();
         int index = messageIndex(messageId);
         if (index < 0) {
@@ -1697,20 +1579,12 @@ void AgentClient::handleEvent(const QJsonObject &frame)
         return;
     }
     if (type == QLatin1String("chat.progress")) {
-        const QString sessionId = event.value(QStringLiteral("session_id")).toString();
-        if (m_currentSessionId.isEmpty() || sessionId == m_currentSessionId) {
-            m_progressText = event.value(QStringLiteral("text")).toString();
-            emit chatStateChanged();
-        }
+        m_progressText = event.value(QStringLiteral("text")).toString();
+        emit chatStateChanged();
         return;
     }
     if (type == QLatin1String("chat.approval")) {
-        const QString sessionId = event.value(QStringLiteral("session_id")).toString();
-        if (!m_currentSessionId.isEmpty() && sessionId != m_currentSessionId) {
-            return;
-        }
         QVariantMap approval;
-        approval.insert(QStringLiteral("sessionId"), sessionId);
         approval.insert(QStringLiteral("turnId"), event.value(QStringLiteral("turn_id")).toString());
         approval.insert(QStringLiteral("approvalId"), event.value(QStringLiteral("approval_id")).toString());
         approval.insert(QStringLiteral("tool"), event.value(QStringLiteral("tool")).toString());
@@ -1722,11 +1596,7 @@ void AgentClient::handleEvent(const QJsonObject &frame)
         return;
     }
     if (type == QLatin1String("chat.turn.end")) {
-        const QString sessionId = event.value(QStringLiteral("session_id")).toString();
         const QString turnId = event.value(QStringLiteral("turn_id")).toString();
-        if (!m_currentSessionId.isEmpty() && sessionId != m_currentSessionId) {
-            return;
-        }
         if (turnId == m_currentTurnId || m_currentTurnId.isEmpty()) {
             m_busy = false;
             m_currentTurnId.clear();
@@ -1746,9 +1616,6 @@ void AgentClient::handleEvent(const QJsonObject &frame)
         }
         emit messagesChanged();
         emit chatStateChanged();
-        if (!m_sessionRefreshTimer.isActive()) {
-            m_sessionRefreshTimer.start();
-        }
         return;
     }
 }

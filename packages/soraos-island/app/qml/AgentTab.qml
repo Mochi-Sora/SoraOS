@@ -13,16 +13,6 @@ Item {
     property var cardColor: "#131a26"
     property var borderColor: "#2a3347"
 
-    function sessionIndex() {
-        const sessions = agentClient.sessions || []
-        for (let i = 0; i < sessions.length; ++i) {
-            if (sessions[i].id === agentClient.currentSessionId) {
-                return i
-            }
-        }
-        return -1
-    }
-
     function connectionColor(state) {
         switch (state) {
         case "connected": return "#9ece6a"
@@ -128,34 +118,6 @@ Item {
             }
         }
 
-        // Sessions row
-        RowLayout {
-            Layout.fillWidth: true
-            spacing: 8
-            IslandComboBox {
-                id: sessionsCombo
-                Layout.fillWidth: true
-                Layout.preferredHeight: 30
-                model: agentClient.sessions
-                textRole: "title"
-                displayText: agentClient.currentSessionId.length === 0
-                    ? "New conversation"
-                    : (currentIndex >= 0 && currentText.length > 0 ? currentText : "Conversation")
-                currentIndex: agentTab.sessionIndex()
-                enabled: agentClient.connectionState === "connected" && agentClient.sessions.length > 0
-                onActivated: function(index) {
-                    if (index >= 0 && index < agentClient.sessions.length) {
-                        agentClient.openSession(agentClient.sessions[index].id)
-                    }
-                }
-            }
-            IslandButton {
-                text: "New chat"
-                enabled: agentClient.connectionState === "connected"
-                onClicked: agentClient.newSession()
-            }
-        }
-
         // Messages
         Item {
             Layout.fillWidth: true
@@ -171,7 +133,7 @@ Item {
                 color: agentTab.muted
                 font.pixelSize: 12
                 text: agentClient.connectionState === "connected"
-                    ? "Ask SoraAgent anything. Your conversation stays in its SoraAgent session."
+                    ? "Ask SoraAgent anything. This is your conversation with SoraAgent."
                     : "Connect to SoraAgent to chat. The island uses SoraDesk's saved connection profile."
             }
 

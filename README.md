@@ -116,9 +116,10 @@
 
 ### What M2b adds
 
-> The repository and current ISO carry `sora-agent` 0.5.5, `sora-desk` 0.3.1, and
-> `sora-desk-bridge` 0.3.1. The versions below are the original M2b integration
-> snapshot.
+> The package definitions now build `sora-agent` 0.5.6, `sora-desk` 0.3.2, and
+> `sora-desk-bridge` 0.3.2; the hosted repository and current ISO carry the
+> previous 0.5.5 / 0.3.1 release until they are rebuilt. The versions below are
+> the original M2b integration snapshot.
 
 - `sora-agent` 0.4.1, built from the upstream release source, with the OpenAI,
   CLI, PDF, and questionary dependencies supplied by Arch packages. The
@@ -198,7 +199,8 @@
     seek, transport controls, and player switching), **Calendar** (month grid
     and selected-day events from local Thunderbird calendars, read-only,
     behind a first-run consent prompt and refreshed on boot), **SoraAgent**
-    (streaming chat with sessions, approvals, and attachments; reuses
+    (streaming chat over the unified conversation, approvals, and attachments;
+    reuses
     SoraDesk's saved profiles, token, and SSH key; defaults to the local
     bridge and auto-connects on boot), and **Controls** (Wi-Fi with password
     entry, Bluetooth scan/pair/connect, current clipboard plus an in-memory
@@ -224,13 +226,12 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users and ships the AGPL-3.0 license text; `soraos-branding` 0.2.0 adds the
   SoraOS greeter wallpaper for the installed Plasma Login Manager.
-- `sora-agent` is updated to 0.5.5, which requires Python 3.11 or newer and
-  includes parallel delegation, the soft memory-recall policy, the memory
-  retrieval improvements, the one-line installer Python provisioning fixes, and
-  the v0.5.5 installer, setup, memory, protocol, and runtime fixes, with
-  `sora-desk` and `sora-desk-bridge` now at 0.3.1 (the earlier validated M3
-  image carried 0.5.4 and 0.3.0). The M2b section records the original 0.4.1/0.2.6
-  integration.
+- `sora-agent` is updated to 0.5.6, which requires Python 3.11 or newer and
+  adds the unified conversation, conversation migration, and protocol spec
+  2.1.0 (`chat.history`; deprecated `sessions` shims), with `sora-desk` and
+  `sora-desk-bridge` now at 0.3.2 (no Sessions view; one conversation; earlier
+  validated M3 image carried 0.5.4 and 0.3.0). The M2b section records the
+  original 0.4.1/0.2.6 integration.
 
 ### Known limitations in M3
 
@@ -243,7 +244,7 @@
 - **Package signing is not Secure Boot signing.** It authenticates `[soraos]`
   packages to pacman; it does not make the ISO boot under Secure Boot.
 - **SoraDesk and bridge update actions are not the SoraOS update path.**
-  The 0.3.1 client speaks Sora Protocol v2 only and exposes **Update SoraAgent**
+  The 0.3.2 client speaks Sora Protocol v2 only and exposes **Update SoraAgent**
   and remote framework updates;
   on SoraOS these packages are rebuilt and updated with `sudo pacman -Syu`.
   The packaged client is rebuilt from source for each package release.

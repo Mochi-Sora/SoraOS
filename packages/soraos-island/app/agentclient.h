@@ -28,8 +28,6 @@ class AgentClient : public QObject
     Q_PROPERTY(QString activeProfileId READ activeProfileId NOTIFY profilesChanged)
     Q_PROPERTY(QString activeProfileName READ activeProfileName NOTIFY profilesChanged)
     Q_PROPERTY(QString activeProfileMode READ activeProfileMode NOTIFY profilesChanged)
-    Q_PROPERTY(QVariantList sessions READ sessions NOTIFY sessionsChanged)
-    Q_PROPERTY(QString currentSessionId READ currentSessionId NOTIFY currentSessionChanged)
     Q_PROPERTY(QVariantList messages READ messages NOTIFY messagesChanged)
     Q_PROPERTY(bool busy READ busy NOTIFY chatStateChanged)
     Q_PROPERTY(bool uploading READ uploading NOTIFY chatStateChanged)
@@ -51,8 +49,6 @@ public:
     QString activeProfileId() const;
     QString activeProfileName() const;
     QString activeProfileMode() const;
-    QVariantList sessions() const { return m_sessions; }
-    QString currentSessionId() const { return m_currentSessionId; }
     QVariantList messages() const { return m_messages; }
     bool busy() const { return m_busy; }
     bool uploading() const { return m_uploading; }
@@ -67,9 +63,6 @@ public slots:
     void reconnect();
     void selectProfile(const QString &profileId);
     void refreshProfiles();
-    void refreshSessions();
-    void openSession(const QString &sessionId);
-    void newSession();
     void sendMessage(const QString &text);
     void interrupt();
     void attachFile(const QString &path);
@@ -83,8 +76,6 @@ public slots:
 signals:
     void connectionChanged();
     void profilesChanged();
-    void sessionsChanged();
-    void currentSessionChanged();
     void messagesChanged();
     void chatStateChanged();
     void pendingAttachmentsChanged();
@@ -128,6 +119,7 @@ private:
     void handleEvent(const QJsonObject &frame);
     void handleHelloResult(bool ok, const QJsonValue &result, const QJsonObject &error);
     void sendHello();
+    void loadHistory();
     void handleSocketConnected();
     void handleSocketDisconnected();
     void startLocalBridge(std::function<void(bool ok, const QString &error)> callback);
@@ -138,7 +130,7 @@ private:
     QString profilesFilePath() const;
     void persistToken(const QString &profileId, const QString &token);
     void applyHistoryResult(const QJsonObject &result);
-    void fetchAttachmentPreview(const QString &sessionId, const QVariantMap &attachment);
+    void fetchAttachmentPreview(const QVariantMap &attachment);
     QVariantMap findMessage(const QString &messageId) const;
     int messageIndex(const QString &messageId) const;
     int lastAssistantMessageIndex(const QString &turnId) const;
@@ -157,7 +149,6 @@ private:
     bool m_updatingProfile = false;
     QTimer m_reconnectTimer;
     QTimer m_pingTimer;
-    QTimer m_sessionRefreshTimer;
     int m_reconnectAttempt = 0;
     bool m_manualDisconnect = false;
     bool m_reconnectScheduled = false;
@@ -172,8 +163,6 @@ private:
     QHash<QString, PendingRequest> m_pending;
     quint64 m_requestCounter = 0;
 
-    QVariantList m_sessions;
-    QString m_currentSessionId;
     QVariantList m_messages;
     bool m_busy = false;
     bool m_uploading = false;
@@ -182,6 +171,5 @@ private:
     QString m_chatError;
     QString m_progressText;
     QString m_currentTurnId;
-    bool m_userCreatedNewChat = false;
     QHash<QString, QString> m_attachmentPreviews;
 };
