@@ -116,7 +116,7 @@
 
 ### What M2b adds
 
-> The package definitions now build `sora-agent` 0.5.5, `sora-desk` 0.3.1, and
+> The repository and current ISO carry `sora-agent` 0.5.5, `sora-desk` 0.3.1, and
 > `sora-desk-bridge` 0.3.1. The versions below are the original M2b integration
 > snapshot.
 
@@ -376,8 +376,11 @@ a privileged `archlinux` container instead:
 ```
 
 Build artifacts are written to `out/`; `work/` is removed after a successful
-build. The generated ISO is checksummed automatically. The live-session
-acceptance checklist is in [docs/testing.md](docs/testing.md).
+build. The generated ISO gets a `.sha256` checksum automatically. To also
+detached-sign the checksum with a release key, set `SORAOS_RELEASE_KEYID` (and
+`SORAOS_RELEASE_GNUPGHOME` if the key is not in `~/.gnupg`); do not reuse the
+`[soraos]` package key for this. The live-session acceptance checklist is in
+[docs/testing.md](docs/testing.md).
 
 ## Repository and mirror
 

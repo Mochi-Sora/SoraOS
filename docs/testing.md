@@ -11,6 +11,7 @@ repo/x86_64/soraos.files
 repo/x86_64/soraos.files.sig
 out/soraos-YYYY.MM.DD-x86_64.iso
 out/soraos-YYYY.MM.DD-x86_64.iso.sha256
+out/soraos-YYYY.MM.DD-x86_64.iso.sha256.sig  # only when SORAOS_RELEASE_KEYID is set
 ```
 
 `make check` must pass before a build is considered valid. It resolves every
@@ -487,6 +488,9 @@ base and desktop from the network; the live medium only carries the signed
       above on at least UEFI/ext4.
 - [ ] `make publish` succeeds and the hosted `.db` is a regular file.
 - [ ] `sha256sum -c out/*.iso.sha256` passes.
+- [ ] If `SORAOS_RELEASE_KEYID` was set for the build,
+      `gpg --verify out/soraos-YYYY.MM.DD-x86_64.iso.sha256.sig out/soraos-YYYY.MM.DD-x86_64.iso.sha256`
+      passes; otherwise the build reports that the checksum is unsigned.
 - [ ] ISO label is `SORAOS_YYYYMM` (`xorriso -indev out/*.iso -pvd_info | grep -i 'Volume id'`).
 - [ ] The ISO boots in QEMU with 2 GiB RAM.
 - [ ] The ISO boots on real UEFI hardware with Secure Boot **disabled**.
