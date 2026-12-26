@@ -228,8 +228,8 @@
   includes parallel delegation, the soft memory-recall policy, the memory
   retrieval improvements, the one-line installer Python provisioning fixes, and
   the v0.5.5 installer, setup, memory, protocol, and runtime fixes, with
-  `sora-desk` and `sora-desk-bridge` now at 0.3.1 (0.5.4 and 0.3.0 in the
-  validated M3 image). The M2b section records the original 0.4.1/0.2.6
+  `sora-desk` and `sora-desk-bridge` now at 0.3.1 (the earlier validated M3
+  image carried 0.5.4 and 0.3.0). The M2b section records the original 0.4.1/0.2.6
   integration.
 
 ### Known limitations in M3
