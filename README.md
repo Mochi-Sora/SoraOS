@@ -116,8 +116,8 @@
 
 ### What M2b adds
 
-> The package definitions now build `sora-agent` 0.5.7, `sora-desk` 0.3.3, and
-> `sora-desk-bridge` 0.3.3; the hosted repository and current ISO still carry
+> The package definitions now build `sora-agent` 0.5.8, `sora-desk` 0.3.4, and
+> `sora-desk-bridge` 0.3.4; the hosted repository and current ISO still carry
 > 0.5.5 / 0.3.1 until they are rebuilt. The versions below are the original M2b
 > integration snapshot.
 
@@ -226,14 +226,15 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users and ships the AGPL-3.0 license text; `soraos-branding` 0.2.0 adds the
   SoraOS greeter wallpaper for the installed Plasma Login Manager.
-- `sora-agent` is updated to 0.5.7, which requires Python 3.11 or newer and
-  keeps the unified conversation in a single-session `~/.sora_agent/session/`
-  history file (config-only 500-message cap, shareable across machines), removes
-  the `sessions` namespace under protocol spec 2.2.0, and fixes CortexDB dream
-  consolidation, lifecycle fairness, and zstd-free memory snapshots, with
-  `sora-desk` and `sora-desk-bridge` now at 0.3.3 (history file read fresh on
-  every connect; earlier validated M3 image carried 0.5.4 and 0.3.0). The M2b
-  section records the original 0.4.1/0.2.6 integration.
+- `sora-agent` is updated to 0.5.8, which requires Python 3.11 or newer and
+  hardens first-run session migration (only recognized legacy session files are
+  archived), requires `chat`/`chat:read` scopes for specialists, calendar, and
+  media endpoints, closes `/reset` races, propagates history write failures, and
+  serializes concurrent turns, with `sora-desk` and `sora-desk-bridge` now at
+  0.3.4 (reliable hello/reconnect and token persistence, sequenced history
+  reloads, queued-message reset, profile-switch reconnect, one assistant box per
+  turn, stricter endpoint scopes; earlier validated M3 image carried 0.5.4 and
+  0.3.0). The M2b section records the original 0.4.1/0.2.6 integration.
 
 ### Known limitations in M3
 
@@ -246,7 +247,7 @@
 - **Package signing is not Secure Boot signing.** It authenticates `[soraos]`
   packages to pacman; it does not make the ISO boot under Secure Boot.
 - **SoraDesk and bridge update actions are not the SoraOS update path.**
-  The 0.3.3 client speaks Sora Protocol v2 only and exposes **Update SoraAgent**
+  The 0.3.4 client speaks Sora Protocol v2 only and exposes **Update SoraAgent**
   and remote framework updates;
   on SoraOS these packages are rebuilt and updated with `sudo pacman -Syu`.
   The packaged client is rebuilt from source for each package release.
