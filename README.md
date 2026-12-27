@@ -116,8 +116,8 @@
 
 ### What M2b adds
 
-> The package definitions now build `sora-agent` 0.5.9, `sora-desk` 0.3.4, and
-> `sora-desk-bridge` 0.3.4; the hosted repository and current ISO still carry
+> The package definitions now build `sora-agent` 0.5.10, `sora-desk` 0.3.5, and
+> `sora-desk-bridge` 0.3.5; the hosted repository and current ISO still carry
 > 0.5.5 / 0.3.1 until they are rebuilt. The versions below are the original M2b
 > integration snapshot.
 
@@ -226,15 +226,16 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users and ships the AGPL-3.0 license text; `soraos-branding` 0.2.0 adds the
   SoraOS greeter wallpaper for the installed Plasma Login Manager.
-- `sora-agent` is updated to 0.5.9, which requires Python 3.11 or newer,
-  bounds protocol pairing challenges and per-connection outboxes (`max_outbox`),
-  requires an `exp` claim on Teams and Google Chat webhook JWTs, verifies the
-  standalone `uv` Python bootstrap by SHA-256, adds CI type/shell/version
-  checks, and splits the setup and identity modules into packages (0.5.8's
-  migration, scope, and reset hardening is included), with `sora-desk` and
-  `sora-desk-bridge` now at 0.3.4 (reliable hello/reconnect and token
-  persistence, sequenced history reloads, queued-message reset, profile-switch
-  reconnect, one assistant box per turn, stricter endpoint scopes; earlier
+- `sora-agent` is updated to 0.5.10, which requires Python 3.11 or newer and
+  refreshes an installed `sora-desktop` bridge on `sora update` to the pinned
+  bridge version (0.3.5), so updates no longer leave a stale pre-`chat.history`
+  bridge behind; it includes 0.5.9's protocol pairing/outbox bounds, webhook
+  JWT `exp` requirement, SHA-256-verified `uv` Python bootstrap, CI checks, and
+  setup/identity package splits, plus 0.5.8's migration, scope, and reset
+  hardening. `sora-desk` and `sora-desk-bridge` are now at 0.3.5: the client
+  derives `chat.history` support from hello capabilities and shows an upgrade
+  hint instead of `unknown request type: chat.history` on old bridges, while
+  `sora-desktop update` now upgrades non-editable bridge installs (earlier
   validated M3 image carried 0.5.4 and 0.3.0). The M2b section records the
   original 0.4.1/0.2.6 integration.
 
@@ -249,7 +250,7 @@
 - **Package signing is not Secure Boot signing.** It authenticates `[soraos]`
   packages to pacman; it does not make the ISO boot under Secure Boot.
 - **SoraDesk and bridge update actions are not the SoraOS update path.**
-  The 0.3.4 client speaks Sora Protocol v2 only and exposes **Update SoraAgent**
+  The 0.3.5 client speaks Sora Protocol v2 only and exposes **Update SoraAgent**
   and remote framework updates;
   on SoraOS these packages are rebuilt and updated with `sudo pacman -Syu`.
   The packaged client is rebuilt from source for each package release.
