@@ -1,5 +1,5 @@
 pkgname=sora-desk
-pkgver=0.3.5
+pkgver=0.3.6
 pkgrel=1
 pkgdesc='Native desktop client for the SoraAgent runtime'
 arch=('x86_64')
@@ -14,7 +14,7 @@ makedepends=('gcc' 'make' 'nodejs' 'npm' 'pkgconf' 'rust')
 source=(
     "$pkgname-$pkgver.tar.gz::https://github.com/Mochi-Sora/SoraDesk/archive/refs/tags/v$pkgver.tar.gz"
 )
-sha256sums=('f16b0ad92d57113dc0b414da126a23f7f73387e7d84d6f5c8615525a587b6337')
+sha256sums=('52eedd32c25ec85d6f63b1ca4656f8222ca4b2f4dfbb5469d72058f93899690b')
 install="$pkgname.install"
 
 build() {

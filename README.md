@@ -116,8 +116,8 @@
 
 ### What M2b adds
 
-> The package definitions now build `sora-agent` 0.5.10, `sora-desk` 0.3.5, and
-> `sora-desk-bridge` 0.3.5; the hosted repository and current ISO still carry
+> The package definitions now build `sora-agent` 0.5.11, `sora-desk` 0.3.6, and
+> `sora-desk-bridge` 0.3.6; the hosted repository and current ISO still carry
 > 0.5.5 / 0.3.1 until they are rebuilt. The versions below are the original M2b
 > integration snapshot.
 
@@ -226,18 +226,20 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users and ships the AGPL-3.0 license text; `soraos-branding` 0.2.0 adds the
   SoraOS greeter wallpaper for the installed Plasma Login Manager.
-- `sora-agent` is updated to 0.5.10, which requires Python 3.11 or newer and
-  refreshes an installed `sora-desktop` bridge on `sora update` to the pinned
-  bridge version (0.3.5), so updates no longer leave a stale pre-`chat.history`
-  bridge behind; it includes 0.5.9's protocol pairing/outbox bounds, webhook
-  JWT `exp` requirement, SHA-256-verified `uv` Python bootstrap, CI checks, and
-  setup/identity package splits, plus 0.5.8's migration, scope, and reset
-  hardening. `sora-desk` and `sora-desk-bridge` are now at 0.3.5: the client
-  derives `chat.history` support from hello capabilities and shows an upgrade
-  hint instead of `unknown request type: chat.history` on old bridges, while
-  `sora-desktop update` now upgrades non-editable bridge installs (earlier
-  validated M3 image carried 0.5.4 and 0.3.0). The M2b section records the
-  original 0.4.1/0.2.6 integration.
+- `sora-agent` is updated to 0.5.11, which requires Python 3.11 or newer,
+  refreshes the provider catalog (current OpenAI GPT-6.3/6.2/6.1/6, GPT-5.6
+  Sol/Terra/Luna, DeepSeek, and Qwen entries), adds the OpenAI Responses API
+  path and the opt-in Codex OAuth provider (`sora login codex`, including
+  vision and memory wake), hardens `web_search` with a DuckDuckGo lite
+  fallback, a five-minute result cache, automatic provider fallback, and a
+  first-class SearXNG provider, and pins the `sora-desktop` bridge to 0.3.6
+  (0.5.10's bridge refresh, 0.5.9's protocol hardening, and 0.5.8's
+  migration/scope/reset fixes remain included). `sora-desk` and
+  `sora-desk-bridge` are now at 0.3.6: chat replies and history render as
+  sanitized GitHub-flavoured Markdown with Obsidian-style styling, while
+  0.3.5's capability-aware history loading and bridge self-update remain
+  included (the earlier validated M3 image carried 0.5.4 and 0.3.0). The M2b
+  section records the original 0.4.1/0.2.6 integration.
 
 ### Known limitations in M3
 
@@ -250,7 +252,7 @@
 - **Package signing is not Secure Boot signing.** It authenticates `[soraos]`
   packages to pacman; it does not make the ISO boot under Secure Boot.
 - **SoraDesk and bridge update actions are not the SoraOS update path.**
-  The 0.3.5 client speaks Sora Protocol v2 only and exposes **Update SoraAgent**
+  The 0.3.6 client speaks Sora Protocol v2 only and exposes **Update SoraAgent**
   and remote framework updates;
   on SoraOS these packages are rebuilt and updated with `sudo pacman -Syu`.
   The packaged client is rebuilt from source for each package release.
