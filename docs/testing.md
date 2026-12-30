@@ -187,11 +187,11 @@ the keyrings), so sync databases must be fetched before repository queries.
 
 ### SoraAgent and the bridge
 
-- [ ] `sora --version` prints `sora-agent 0.5.13`.
+- [ ] `sora --version` prints `sora-agent 0.6.0`.
 - [ ] `python -c "import sys; print(sys.version_info >= (3, 11))"` prints `True`.
 - [ ] `sora --help` starts without an import error.
 - [ ] `sora-memory --help` and `sora-gateway --help` start without an import error.
-- [ ] `sora-desktop --version` prints `sora-desktop 0.3.6`.
+- [ ] `sora-desktop --version` prints `sora-desktop 0.3.7`.
 - [ ] `sora-desktop start` prints a `ws://127.0.0.1:18791` endpoint.
 - [ ] `sora-desktop status` reports `running` with a pid, log, and devices count.
 - [ ] `sora-desktop logs --tail 20 --no-follow` shows no traceback.
@@ -199,8 +199,8 @@ the keyrings), so sync databases must be fetched before repository queries.
 
 ### SoraDesk
 
-- [ ] `soradesk` opens the dark SoraDesk window with Chat, Sessions, Calendar,
-      Specialists, Memories, and Settings.
+- [ ] `soradesk` opens the dark SoraDesk window with Chat, Specialists,
+      Calendar, Memories, and Settings.
 - [ ] The app is the packaged frontend, not a white "Could not connect to
       localhost: connection refused" webview error.
 - [ ] Create a local profile in Settings (or write a local profile and restart).

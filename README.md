@@ -116,8 +116,8 @@
 
 ### What M2b adds
 
-> The package definitions now build `sora-agent` 0.5.13, `sora-desk` 0.3.6, and
-> `sora-desk-bridge` 0.3.6; the hosted repository and current ISO still carry
+> The package definitions now build `sora-agent` 0.6.0, `sora-desk` 0.3.7, and
+> `sora-desk-bridge` 0.3.7; the hosted repository and current ISO still carry
 > 0.5.5 / 0.3.1 until they are rebuilt. The versions below are the original M2b
 > integration snapshot.
 
@@ -226,23 +226,23 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users and ships the AGPL-3.0 license text; `soraos-branding` 0.2.0 adds the
   SoraOS greeter wallpaper for the installed Plasma Login Manager.
-- `sora-agent` is updated to 0.5.13, which requires Python 3.11 or newer and
-  fixes Codex OAuth sign-in (the authorize request now asks for
-  `openid profile email offline_access api.connectors.read
-  api.connectors.invoke` instead of the rejected bare `api` scope) while
-  adding one-time device-code sign-in (`sora login codex --device`, chosen
-  automatically on SSH/headless hosts) alongside 0.5.12's `--paste` callback
-  flow, 0.5.11's provider catalog refresh, OpenAI Responses API path, opt-in
-  Codex OAuth provider with vision and memory wake, hardened `web_search`
-  with a DuckDuckGo lite fallback, five-minute result cache, automatic
-  provider fallback, and first-class SearXNG provider, and the 0.3.6 bridge
-  pin (0.5.10's bridge refresh, 0.5.9's protocol hardening, and 0.5.8's
-  migration/scope/reset fixes remain included). `sora-desk` and
-  `sora-desk-bridge` are now at 0.3.6: chat replies and history render as
-  sanitized GitHub-flavoured Markdown with Obsidian-style styling, while
-  0.3.5's capability-aware history loading and bridge self-update remain
-  included (the earlier validated M3 image carried 0.5.4 and 0.3.0). The M2b
-  section records the original 0.4.1/0.2.6 integration.
+- `sora-agent` is updated to 0.6.0, which requires Python 3.11 or newer and
+  adds the hidden `Scheduled` check-in (silent periodic self-check with a
+  read-only `calendar_list` + `memory_recall` allowlist that writes at most one
+  message into the unified conversation), live `/reasoning` effort control with
+  a config-watching provider resolver, stable Responses/Codex prompt caching
+  with encrypted reasoning replay and cached/reasoning token accounting, stable
+  session message IDs, and protocol 2.3.0 (`chat.options`, `chat.options.set`,
+  `chat.edit`, `chat.options.updated`, `chat.message.edited`), with 0.5.13's
+  Codex OAuth scope fix and device-code/paste sign-in plus 0.5.12–0.5.8's
+  provider refresh, Responses API path, hardened `web_search`, and 0.3.7
+  bridge pin remain included. `sora-desk` and `sora-desk-bridge` are now at
+  0.3.7: a model/reasoning selector in the chat header, user-message editing
+  after send or a stopped reply, and a reworked iOS/Android mobile UI (icon
+  tab bar, bottom sheets, 360 px-safe layouts), building on 0.3.6's sanitized
+  GitHub-flavoured Markdown rendering with Obsidian-style styling (the earlier
+  validated M3 image carried 0.5.4 and 0.3.0). The M2b section records the
+  original 0.4.1/0.2.6 integration.
 
 ### Known limitations in M3
 
@@ -255,7 +255,7 @@
 - **Package signing is not Secure Boot signing.** It authenticates `[soraos]`
   packages to pacman; it does not make the ISO boot under Secure Boot.
 - **SoraDesk and bridge update actions are not the SoraOS update path.**
-  The 0.3.6 client speaks Sora Protocol v2 only and exposes **Update SoraAgent**
+  The 0.3.7 client speaks Sora Protocol v2 only (spec 2.3.0) and exposes **Update SoraAgent**
   and remote framework updates;
   on SoraOS these packages are rebuilt and updated with `sudo pacman -Syu`.
   The packaged client is rebuilt from source for each package release.
