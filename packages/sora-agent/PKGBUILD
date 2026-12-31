@@ -1,5 +1,5 @@
 pkgname=sora-agent
-pkgver=0.6.1
+pkgver=0.6.2
 pkgrel=1
 pkgdesc='Model-agnostic agent runtime with human approval and quality gates'
 arch=('any')
@@ -20,7 +20,7 @@ optdepends=(
 )
 makedepends=('python-build' 'python-installer' 'python-setuptools' 'python-wheel')
 source=("$pkgname-$pkgver.tar.gz::https://github.com/Mochi-Sora/SoraAgent/archive/refs/tags/v$pkgver.tar.gz")
-sha256sums=('5b817976484517fff4932bcae75b8ecd125206a9a44b91dad420590ba9fdac75')
+sha256sums=('c8b054d4c3d398b94ab9a93d5d65396963b34b6f5a3b2766043fdb37c96da66e')
 
 build() {
     cd "SoraAgent-$pkgver"
