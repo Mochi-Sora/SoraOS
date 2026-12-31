@@ -116,7 +116,7 @@
 
 ### What M2b adds
 
-> The package definitions now build `sora-agent` 0.6.2, `sora-desk` 0.3.7, and
+> The package definitions now build `sora-agent` 0.6.3, `sora-desk` 0.3.7, and
 > `sora-desk-bridge` 0.3.7; the hosted repository and current ISO still carry
 > 0.5.5 / 0.3.1 until they are rebuilt. The versions below are the original M2b
 > integration snapshot.
@@ -226,11 +226,15 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users and ships the AGPL-3.0 license text; `soraos-branding` 0.2.0 adds the
   SoraOS greeter wallpaper for the installed Plasma Login Manager.
-- `sora-agent` is updated to 0.6.2, which requires Python 3.11 or newer and
-  adds FTS5 index optimization to `sora-memory optimize [--vacuum]` (merging
-  tombstones from bulk deletes before `PRAGMA optimize`/`ANALYZE`/`VACUUM` and
-  reporting `bytes_before`/`bytes`/`fts_optimized`). 0.6.2 keeps 0.6.1's
-  rebuilt CortexDB memory: LLM consolidation with curated memories and typed
+- `sora-agent` is updated to 0.6.3, which requires Python 3.11 or newer and
+  makes the context state-first by default: `limits.max_turns` defaults to 1
+  (only the previous user/assistant exchange is replayed alongside the 4 KB
+  state document), and older conversation is retrieved through
+  `memory_recall` (7-day verbatim daily store plus consolidated long-term
+  memory) instead of transcript compression. Config version 1 files carrying
+  the old 40/80 turn defaults migrate to 1 on load (config version 2). 0.6.3
+  keeps 0.6.2's FTS5 index optimization in `sora-memory optimize [--vacuum]`
+  and 0.6.1's rebuilt CortexDB memory: LLM consolidation with curated memories and typed
   entities/relations, exact/near-duplicate upsert, durable conflict records,
   durable preference/decision/fact kinds, Louvain communities, LLM-judged
   insights, canonical-entity recall with typed graph facts and recall
