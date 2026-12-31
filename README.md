@@ -116,7 +116,7 @@
 
 ### What M2b adds
 
-> The package definitions now build `sora-agent` 0.6.0, `sora-desk` 0.3.7, and
+> The package definitions now build `sora-agent` 0.6.1, `sora-desk` 0.3.7, and
 > `sora-desk-bridge` 0.3.7; the hosted repository and current ISO still carry
 > 0.5.5 / 0.3.1 until they are rebuilt. The versions below are the original M2b
 > integration snapshot.
@@ -226,13 +226,19 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users and ships the AGPL-3.0 license text; `soraos-branding` 0.2.0 adds the
   SoraOS greeter wallpaper for the installed Plasma Login Manager.
-- `sora-agent` is updated to 0.6.0, which requires Python 3.11 or newer and
-  adds the hidden `Scheduled` check-in (silent periodic self-check with a
-  read-only `calendar_list` + `memory_recall` allowlist that writes at most one
-  message into the unified conversation), live `/reasoning` effort control with
-  a config-watching provider resolver, stable Responses/Codex prompt caching
-  with encrypted reasoning replay and cached/reasoning token accounting, stable
-  session message IDs, and protocol 2.3.0 (`chat.options`, `chat.options.set`,
+- `sora-agent` is updated to 0.6.1, which requires Python 3.11 or newer and
+  rebuilds CortexDB memory around LLM consolidation (curated memories with
+  typed entities/relations, exact/near-duplicate upsert, durable conflict
+  records, durable preference/decision/fact kinds, Louvain communities,
+  LLM-judged insights, canonical-entity recall with typed graph facts and
+  recall write-back, a shared `owner_id` principal, and idempotent legacy
+  rebuild with legacy graph cleanup). 0.6.1 keeps 0.6.0's hidden `Scheduled`
+  check-in (silent periodic self-check with a read-only `calendar_list` +
+  `memory_recall` allowlist that writes at most one message into the unified
+  conversation), live `/reasoning` effort control with a config-watching
+  provider resolver, stable Responses/Codex prompt caching with encrypted
+  reasoning replay and cached/reasoning token accounting, stable session
+  message IDs, and protocol 2.3.0 (`chat.options`, `chat.options.set`,
   `chat.edit`, `chat.options.updated`, `chat.message.edited`), with 0.5.13's
   Codex OAuth scope fix and device-code/paste sign-in plus 0.5.12–0.5.8's
   provider refresh, Responses API path, hardened `web_search`, and 0.3.7
