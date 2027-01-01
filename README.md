@@ -116,7 +116,7 @@
 
 ### What M2b adds
 
-> The repository and current ISO carry `sora-agent` 0.6.3, `sora-desk` 0.3.7, and
+> The repository and current ISO carry `sora-agent` 0.6.4, `sora-desk` 0.3.7, and
 > `sora-desk-bridge` 0.3.7. The versions below are the original M2b integration
 > snapshot.
 
@@ -225,14 +225,19 @@
 - `soraos-release` 0.2.0 adds the standard `%wheel` sudoers rule for installed
   users and ships the AGPL-3.0 license text; `soraos-branding` 0.2.0 adds the
   SoraOS greeter wallpaper for the installed Plasma Login Manager.
-- `sora-agent` is updated to 0.6.3, which requires Python 3.11 or newer and
-  makes the context state-first by default: `limits.max_turns` defaults to 1
-  (only the previous user/assistant exchange is replayed alongside the 4 KB
-  state document), and older conversation is retrieved through
-  `memory_recall` (7-day verbatim daily store plus consolidated long-term
-  memory) instead of transcript compression. Config version 1 files carrying
-  the old 40/80 turn defaults migrate to 1 on load (config version 2). 0.6.3
-  keeps 0.6.2's FTS5 index optimization in `sora-memory optimize [--vacuum]`
+- `sora-agent` is updated to 0.6.4, which requires Python 3.11 or newer. 0.6.4
+  tightens the system, identity/state/clock, specialist, scheduled,
+  memory-consolidation, insight, wake, and judge prompts for token efficiency
+  and makes `memory_recall` recommended before answering for earlier sessions,
+  preferences, and ongoing work while still optional for self-contained tasks;
+  session state remains a compact summary, not a transcript. It keeps 0.6.3's
+  state-first context: `limits.max_turns` defaults to 1 (only the previous
+  user/assistant exchange is replayed alongside the 4 KB state document), and
+  older conversation is retrieved through `memory_recall` (7-day verbatim
+  daily store plus consolidated long-term memory) instead of transcript
+  compression. Config version 1 files carrying the old 40/80 turn defaults
+  migrate to 1 on load (config version 2). It also keeps 0.6.2's FTS5 index
+  optimization in `sora-memory optimize [--vacuum]`
   and 0.6.1's rebuilt CortexDB memory: LLM consolidation with curated memories and typed
   entities/relations, exact/near-duplicate upsert, durable conflict records,
   durable preference/decision/fact kinds, Louvain communities, LLM-judged
