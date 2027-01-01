@@ -34,7 +34,7 @@ Expected:
 - `repo/x86_64` contains thirteen packages, `soraos.db`, `soraos.files`, and a
   detached `.sig` for each package and database. This includes
   `calamares-3.4.2`, `soraos-defaults-0.1.0`, `soraos-installer-0.2.0`, and
-  `soraos-island-0.1.0`.
+  `soraos-island-0.1.1`.
 - `build-repo.sh` ends with all `gpg --verify` calls succeeding.
 - `sudo make repo-chroot` builds the same thirteen packages inside
   `repo/.chroot`; no artifact under `repo/x86_64` is left root-owned.
@@ -150,7 +150,7 @@ Run these inside the live desktop unless noted otherwise.
       the four M2b packages.
 - [ ] `pacman -Q calamares soraos-installer arch-install-scripts` lists the M3
       installer packages.
-- [ ] `pacman -Q soraos-island` lists 0.1.0.
+- [ ] `pacman -Q soraos-island` lists 0.1.1.
 - [ ] `pacman -Q discord thunderbird openssh firewalld ddcutil i2c-tools wl-clipboard`
       lists the all-profile apps.
 - [ ] The live desktop has an **Install SoraOS** launcher, and

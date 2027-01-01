@@ -116,10 +116,9 @@
 
 ### What M2b adds
 
-> The package definitions now build `sora-agent` 0.6.3, `sora-desk` 0.3.7, and
-> `sora-desk-bridge` 0.3.7; the hosted repository and current ISO still carry
-> 0.5.5 / 0.3.1 until they are rebuilt. The versions below are the original M2b
-> integration snapshot.
+> The repository and current ISO carry `sora-agent` 0.6.3, `sora-desk` 0.3.7, and
+> `sora-desk-bridge` 0.3.7. The versions below are the original M2b integration
+> snapshot.
 
 - `sora-agent` 0.4.1, built from the upstream release source, with the OpenAI,
   CLI, PDF, and questionary dependencies supplied by Arch packages. The
@@ -186,7 +185,7 @@
     Wobbly Windows with custom jelly parameters. The Wobbly Windows stop
     thresholds are lowered to `0.0005` so a slowly returning window keeps its
     spring settle all the way to rest instead of snapping back to square.
-  - `soraos-island` 0.1.0 is a standalone Qt 6 / LayerShellQt app at the top
+  - `soraos-island` 0.1.1 is a standalone Qt 6 / LayerShellQt app at the top
     center of the primary display: an always-visible compact pill that expands
     on hover (click to pin), shows the clock in its header on every tab, and
     has an optional auto-hide-when-idle setting. It registers as the
